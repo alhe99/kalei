@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import type { Recap } from "@/lib/types";
+import { KaleiLogo } from "@/components/kalei-logo";
+
+const SCENE_MS = 3000;
+const KEN_BURNS = [
+  { from: { scale: 1.05, x: "-3%", y: "0%" }, to: { scale: 1.2, x: "3%", y: "-2%" } },
+  { from: { scale: 1.2, x: "2%", y: "2%" }, to: { scale: 1.05, x: "-2%", y: "0%" } },
+  { from: { scale: 1.05, x: "0%", y: "3%" }, to: { scale: 1.18, x: "0%", y: "-3%" } },
+  { from: { scale: 1.18, x: "-2%", y: "-2%" }, to: { scale: 1.04, x: "2%", y: "2%" } },
+];
+
+export function Reel({ recap }: { recap: Recap }) {
+  const scenes = recap.scenes.scenes;
+  const [idx, setIdx] = useState(0);
+  const [run, setRun] = useState(0);
+  const done = idx >= scenes.length;
+
+  useEffect(() => {
+    setIdx(0);
+  }, [recap.id, run]);
+
+  useEffect(() => {
+    if (done) return;
+    const t = setTimeout(() => setIdx((i) => i + 1), SCENE_MS);
+    return () => clearTimeout(t);
+  }, [idx, done, run]);
+
+  const s = scenes[idx];
+  const kb = KEN_BURNS[idx % KEN_BURNS.length];
+
+  return (
+    <div className="relative aspect-[9/16] h-full max-h-[88dvh] overflow-hidden rounded-[2rem] bg-black shadow-2xl ring-1 ring-white/10"
+      onClick={() => (done ? setRun((r) => r + 1) : setIdx((i) => i + 1))}>
+      {/* barras de progreso estilo stories */}
+      <div className="absolute inset-x-3 top-3 z-30 flex gap-1">
+        {scenes.map((_, i) => (
+          <div key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-white/30">
+            {i < idx || done ? (
+              <div className="h-full w-full bg-white" />
+            ) : i === idx ? (
+              <motion.div key={`${run}-${idx}`} className="h-full bg-white" initial={{ width: "0%" }} animate={{ width: "100%" }}
+                transition={{ duration: SCENE_MS / 1000, ease: "linear" }} />
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      <AnimatePresence mode="popLayout" initial={false}>
+        {!done && s ? (
+          <motion.div key={`${run}-${idx}`} className="absolute inset-0"
+            initial={{ opacity: 0, scale: 1.25 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={s.url} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl" />
+            <motion.img src={s.url} alt={s.text} className="absolute inset-0 h-full w-full object-contain"
+              initial={kb.from} animate={kb.to} transition={{ duration: SCENE_MS / 1000 + 0.6, ease: "linear" }} />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
+            <div className="absolute inset-x-6 bottom-10 z-20 flex flex-col gap-4">
+              <h3 className="text-[2.6rem] font-black uppercase leading-[0.95] tracking-tight drop-shadow-lg">
+                {s.text.split(" ").map((w, i) => (
+                  <motion.span key={i} className="mr-[0.25em] inline-block" initial={{ opacity: 0, y: 24, rotate: -4 }}
+                    animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: 0.15 + i * 0.09, type: "spring", stiffness: 380, damping: 22 }}>
+                    {w}
+                  </motion.span>
+                ))}
+              </h3>
+              {s.quote && (
+                <motion.p className="max-w-[90%] rounded-2xl bg-white/90 px-4 py-3 text-lg font-semibold leading-snug text-black"
+                  initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.7, type: "spring", stiffness: 260, damping: 24 }}>
+                  “{s.quote}” <span className="font-black">— {s.quote_author}</span>
+                </motion.p>
+              )}
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div key={`end-${run}`} className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-gradient-to-br from-[#8338EC] via-[#FF3D7F] to-[#FF9F1C] p-8 text-center"
+            initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45 }}>
+            <motion.h3 className="text-5xl font-black leading-none" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}>
+              {recap.title}
+            </motion.h3>
+            <motion.p className="text-xl font-bold" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }}>
+              {recap.scenes.photos} fotos · {recap.scenes.people} personas
+            </motion.p>
+            <motion.div className="mt-6 flex items-center gap-2 rounded-full bg-black/80 px-4 py-2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75 }}>
+              <KaleiLogo className="h-7 w-7" />
+              <span className="font-bold">Hecho con Kalei</span>
+            </motion.div>
+            <p className="absolute bottom-6 text-sm text-white/80">Toca para repetir</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
