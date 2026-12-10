@@ -35,3 +35,11 @@ values ('photos', 'photos', true, 10485760, array['image/jpeg','image/png','imag
 on conflict (id) do nothing;
 create policy "guests can upload photos" on storage.objects for insert to anon, authenticated
   with check (bucket_id = 'photos');
+
+-- Solo URLs de nuestro bucket: el cliente no puede apuntar a imágenes externas.
+alter policy "guests can add photos" on public.photos
+  with check (
+    category is null and caption is null and score is null and status = 'pending'
+    and path ~ '^[0-9a-f-]{36}\.(jpg|png|webp)$'
+    and url = 'https://wshutkzylhualzxznvpj.supabase.co/storage/v1/object/public/photos/' || path
+  );
