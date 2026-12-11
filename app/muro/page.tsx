@@ -2,34 +2,57 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
 import { createClient } from "@/lib/supabase/client";
 import type { Photo } from "@/lib/types";
 import { KaleiLogo } from "@/components/kalei-logo";
 
 const PENDING = "Llegando ahora";
+const COLORS: Record<string, string> = {
+  [PENDING]: "#ffffff",
+  Llegada: "#FF9F1C",
+  Gente: "#FF3D7F",
+  Charlas: "#3A86FF",
+  "Manos al código": "#2EC4B6",
+  "Comida y café": "#FFD23F",
+  Momentos: "#8338EC",
+};
+const catOf = (p: Photo) => p.category ?? (p.status === "pending" ? PENDING : "Momentos");
 
 function merge(prev: Photo[], rows: Photo[]) {
   const map = new Map(prev.map((p) => [p.id, p]));
   for (const r of rows) map.set(r.id, { ...map.get(r.id), ...r });
-  return [...map.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return [...map.values()];
+}
+
+function spanOf(p: Photo, aspect?: number) {
+  const s = p.score ?? 0;
+  if (s >= 8) return "col-span-2 row-span-2";
+  if (s >= 6) return aspect && aspect < 0.85 ? "row-span-2" : "col-span-2";
+  return "";
 }
 
 export default function Muro() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [origin, setOrigin] = useState("");
+  const [aspects, setAspects] = useState<Record<string, number>>({});
+  const [queue, setQueue] = useState<Photo[]>([]);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [spot, setSpot] = useState<string | null>(null);
 
   useEffect(() => {
     setOrigin(window.location.origin);
     const sb = createClient();
-    sb.from("photos").select("*").order("created_at", { ascending: false }).limit(300)
+    sb.from("photos").select("*").order("created_at", { ascending: false }).limit(400)
       .then(({ data }) => data && setPhotos((prev) => merge(prev, data as Photo[])));
     const ch = sb
       .channel("muro")
       .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, (payload) => {
         const row = payload.new as Photo;
-        if (row?.id) setPhotos((prev) => merge(prev, [row]));
+        if (!row?.id) return;
+        setPhotos((prev) => merge(prev, [row]));
+        if (payload.eventType === "INSERT") setQueue((q) => [...q, row]);
       })
       .subscribe();
     return () => {
@@ -37,73 +60,169 @@ export default function Muro() {
     };
   }, []);
 
-  const groups = useMemo(() => {
-    const m = new Map<string, Photo[]>();
-    for (const p of photos) {
-      const k = p.category ?? (p.status === "pending" ? PENDING : "Momentos");
-      m.set(k, [...(m.get(k) ?? []), p]);
-    }
-    return [...m.entries()].sort((a, b) => (a[0] === PENDING ? -1 : b[0] === PENDING ? 1 : b[1].length - a[1].length));
+  // Entrada en grande de cada foto nueva, una por una.
+  const featured = queue[0];
+  useEffect(() => {
+    if (!featured) return;
+    const t = setTimeout(() => setQueue((q) => q.slice(1)), 3400);
+    return () => clearTimeout(t);
+  }, [featured]);
+
+  // Foco rotando sobre los mejores momentos.
+  useEffect(() => {
+    const t = setInterval(() => {
+      const top = photos.filter((p) => (p.score ?? 0) >= 6);
+      const pool = top.length ? top : photos;
+      if (pool.length) setSpot(pool[Math.floor(Math.random() * pool.length)].id);
+    }, 4500);
+    return () => clearInterval(t);
   }, [photos]);
 
+  const live = useMemo(() => photos.find((p) => p.id === featured?.id) ?? featured, [photos, featured]);
+
+  const cats = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of photos) m.set(catOf(p), (m.get(catOf(p)) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => (a[0] === PENDING ? -1 : b[0] === PENDING ? 1 : b[1] - a[1]));
+  }, [photos]);
+
+  const tiles = useMemo(() => {
+    const order = new Map(cats.map(([c], i) => [c, i]));
+    return photos
+      .filter((p) => !filter || catOf(p) === filter)
+      .sort((a, b) =>
+        (order.get(catOf(a))! - order.get(catOf(b))!) ||
+        ((b.score ?? 0) - (a.score ?? 0)) ||
+        b.created_at.localeCompare(a.created_at),
+      );
+  }, [photos, cats, filter]);
+
   const people = useMemo(() => new Set(photos.map((p) => p.author.trim().toLowerCase())).size, [photos]);
+  const reviews = useMemo(() => photos.filter((p) => p.review).slice(0, 30), [photos]);
+  const cell = photos.length <= 6 ? "clamp(220px, 22vw, 420px)" : photos.length <= 16 ? "clamp(180px, 16vw, 320px)" : "clamp(150px, 12vw, 240px)";
+  const cellsUsed = tiles.reduce((n, p) => n + (spanOf(p, aspects[p.id]).includes("col-span-2 row-span-2") ? 4 : spanOf(p, aspects[p.id]) ? 2 : 1), 0);
+  const fillers = filter ? 0 : Math.max(0, 12 - cellsUsed);
 
   return (
-    <main className="min-h-dvh px-6 py-6">
-      <header className="sticky top-0 z-10 -mx-6 mb-6 flex items-center gap-4 bg-[#0b0b12]/85 px-6 py-4 backdrop-blur">
+    <main className="relative min-h-dvh overflow-hidden pb-20">
+      {/* fondo caleidoscopio */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="spin-slow absolute left-1/2 top-1/2 h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2 opacity-25 blur-3xl"
+          style={{ background: "conic-gradient(from 0deg, #FF3D7F, #FF9F1C, #FFD23F, #2EC4B6, #3A86FF, #8338EC, #FF3D7F)" }} />
+        <div className="absolute inset-0 bg-[#0b0b12]/70" />
+      </div>
+
+      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-4 bg-[#0b0b12]/70 px-6 py-4 backdrop-blur-xl">
         <KaleiLogo className="h-14 w-14" />
-        <div className="flex-1">
-          <h1 className="text-4xl font-black leading-none">Kalei Recap</h1>
-          <p className="mt-1 text-white/60">
-            <span className="font-bold text-white">{photos.length}</span> fotos ·{" "}
-            <span className="font-bold text-white">{people}</span> personas · en vivo
-            <span className="ml-2 inline-block h-2 w-2 animate-pulse rounded-full bg-red-500 align-middle" />
+        <div className="mr-auto">
+          <h1 className="text-4xl font-black leading-none tracking-tight">Kalei Recap</h1>
+          <p className="mt-1 flex items-center gap-2 text-white/70">
+            <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
+            EN VIVO · <b className="text-white tabular-nums">{photos.length}</b> fotos · <b className="text-white tabular-nums">{people}</b> personas
           </p>
         </div>
-        <Link href="/recap" className="rounded-2xl bg-white px-5 py-3 text-lg font-bold text-black">Armar recap ▶</Link>
+        <nav className="flex flex-wrap gap-2">
+          {cats.map(([c, n]) => (
+            <button key={c} onClick={() => setFilter(filter === c ? null : c)}
+              className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-bold transition"
+              style={{ borderColor: COLORS[c] ?? "#fff", background: filter === c ? COLORS[c] : "transparent", color: filter === c ? "#0b0b12" : "white" }}>
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS[c] ?? "#fff" }} />
+              {c} <span className="opacity-60">{n}</span>
+            </button>
+          ))}
+        </nav>
+        <Link href="/recap" className="rounded-2xl bg-white px-5 py-3 text-lg font-black text-black transition hover:scale-105">Armar recap ▶</Link>
         {origin && (
           <div className="flex items-center gap-3 rounded-2xl bg-white p-2 text-black">
-            <QRCodeSVG value={`${origin}/subir`} size={96} />
-            <p className="hidden w-28 text-sm font-bold leading-tight lg:block">Escanea y sube tu foto</p>
+            <QRCodeSVG value={`${origin}/subir`} size={88} />
+            <p className="hidden w-24 text-sm font-black leading-tight xl:block">Escanea y sube tu foto</p>
           </div>
         )}
       </header>
 
-      {photos.length === 0 && (
-        <p className="mt-24 text-center text-2xl text-white/50">Escanea el QR y sube la primera foto ✨</p>
-      )}
+      <LayoutGroup>
+        <div className="grid grid-flow-dense gap-2 px-4 pt-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cell}, 1fr))`, gridAutoRows: cell }}>
+          <AnimatePresence initial={false}>
+            {tiles.filter((p) => p.id !== featured?.id).map((p, i) => {
+              const c = COLORS[catOf(p)] ?? "#fff";
+              const isSpot = spot === p.id;
+              return (
+                <motion.figure key={p.id} layoutId={p.id} layout
+                  initial={{ opacity: 0, scale: 0.5, rotate: -6 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5 }}
+                  transition={{ type: "spring", stiffness: 220, damping: 26 }}
+                  className={`group relative overflow-hidden rounded-2xl bg-white/5 ${spanOf(p, aspects[p.id])}`}
+                  style={{ boxShadow: isSpot ? `0 0 0 3px ${c}, 0 0 40px ${c}aa` : `inset 0 0 0 1px ${c}55`, zIndex: isSpot ? 10 : 1 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt={p.caption ?? `Foto de ${p.author}`} loading="lazy"
+                    onLoad={(e) => { const im = e.currentTarget; setAspects((a) => (a[p.id] ? a : { ...a, [p.id]: im.naturalWidth / im.naturalHeight })); }}
+                    className={`h-full w-full object-cover ${i % 2 ? "kb-alt" : "kb"}`} style={{ animationDelay: `-${(i * 3.7) % 18}s` }} />
+                  <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold backdrop-blur">
+                    <span className="h-2 w-2 rounded-full" style={{ background: c }} />{catOf(p)}
+                  </span>
+                  {(p.score ?? 0) >= 8 && <span className="absolute right-2 top-2 rounded-full bg-[#FFD23F] px-2.5 py-1 text-xs font-black text-black">★ momento top</span>}
+                  <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent p-3 pt-14">
+                    {p.caption ? (
+                      <motion.p key={p.caption} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                        className={`font-black leading-tight ${(p.score ?? 0) >= 8 ? "text-2xl" : "text-base"}`}>{p.caption}</motion.p>
+                    ) : p.status === "pending" ? (
+                      <p className="animate-pulse text-sm font-semibold text-white/80">✨ La IA está mirando…</p>
+                    ) : null}
+                    <p className="mt-1 text-xs font-semibold text-white/70">— {p.author}</p>
+                  </figcaption>
+                </motion.figure>
+              );
+            })}
+          </AnimatePresence>
+          {Array.from({ length: fillers }).map((_, i) => (
+            <Link key={`f${i}`} href="/subir"
+              className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/10 text-center">
+              <div className="spin-slow absolute inset-[-50%] opacity-40"
+                style={{ animationDuration: `${20 + i * 3}s`, background: `conic-gradient(from ${i * 60}deg, #FF3D7F, #FF9F1C, #FFD23F, #2EC4B6, #3A86FF, #8338EC, #FF3D7F)` }} />
+              <div className="absolute inset-[2px] rounded-2xl bg-[#0b0b12]/80" />
+              <span className="relative px-3 text-sm font-bold text-white/70">📸 Tu foto aquí</span>
+            </Link>
+          ))}
+        </div>
 
-      <div className="flex flex-col gap-10">
-        {groups.map(([cat, list]) => (
-          <section key={cat}>
-            <h2 className="mb-3 text-2xl font-black">
-              {cat} <span className="text-white/40">{list.length}</span>
-            </h2>
-            <div className="columns-2 gap-3 md:columns-4 xl:columns-6">
-              <AnimatePresence initial={false}>
-                {list.map((p) => (
-                  <motion.figure key={p.id} layout layoutId={p.id}
-                    initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                    className="relative mb-3 break-inside-avoid overflow-hidden rounded-2xl bg-white/5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt={p.caption ?? `Foto de ${p.author}`} className="w-full" loading="lazy" />
-                    <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 pt-12">
-                      {p.caption ? (
-                        <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="font-bold leading-tight">{p.caption}</motion.p>
-                      ) : p.status === "pending" ? (
-                        <p className="animate-pulse text-sm text-white/70">La IA está mirando…</p>
-                      ) : null}
-                      {p.review && <p className="mt-1 text-sm italic text-white/80">“{p.review}”</p>}
-                      <p className="mt-1 text-xs text-white/60">— {p.author}</p>
-                    </figcaption>
-                  </motion.figure>
-                ))}
-              </AnimatePresence>
-            </div>
-          </section>
-        ))}
-      </div>
+        {/* entrada en grande de la foto nueva */}
+        <AnimatePresence>
+          {live && (
+            <motion.div key={`ov-${live.id}`} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-black/75 p-10 backdrop-blur-md"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.p className="text-4xl font-black" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}>
+                📸 {live.author} acaba de subir
+              </motion.p>
+              <motion.div layoutId={live.id} className="overflow-hidden rounded-3xl shadow-2xl ring-4 ring-white"
+                initial={{ scale: 0.3, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 200, damping: 18 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={live.url} alt="" className="max-h-[62vh] max-w-[80vw] object-contain" />
+              </motion.div>
+              {live.review && (
+                <motion.p className="max-w-3xl text-center text-3xl font-bold italic" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
+                  “{live.review}”
+                </motion.p>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </LayoutGroup>
+
+      {photos.length === 0 && <p className="mt-24 text-center text-2xl text-white/60">Escanea el QR y sube la primera foto ✨</p>}
+
+      {/* cinta de reseñas */}
+      {reviews.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 overflow-hidden border-t border-white/10 bg-black/70 py-3 backdrop-blur-xl">
+          <div className="marquee flex w-max gap-10 whitespace-nowrap text-lg">
+            {[...reviews, ...reviews].map((p, i) => (
+              <span key={i} className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full" style={{ background: COLORS[catOf(p)] ?? "#fff" }} />
+                <span className="italic">“{p.review}”</span>
+                <b>— {p.author}</b>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
