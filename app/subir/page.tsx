@@ -11,6 +11,7 @@ import { KaleiWordmark } from "@/components/kalei-wordmark";
 import { KaleiBackdrop } from "@/components/kalei-backdrop";
 import { GuestStack } from "@/components/guest-stack";
 import { Confetti } from "@/components/confetti";
+import { Skeleton } from "@/components/skeleton";
 
 type State = "idle" | "sending" | "done" | "error";
 type Picked = { id: string; file: File; url: string };
@@ -37,6 +38,7 @@ export default function Subir() {
   const [notice, setNotice] = useState("");
   const [dragging, setDragging] = useState(false);
   const [stats, setStats] = useState({ photos: 0, people: new Set<string>() });
+  const [statsReady, setStatsReady] = useState(false);
 
   const guests = useRoom({ role: "guest", name: name.trim() || undefined, status: state === "sending" ? "uploading" : "idle", count: picked.length });
 
@@ -45,6 +47,7 @@ export default function Subir() {
     const sb = createClient();
     sb.from("photos").select("author").limit(2000).then(({ data }) => {
       if (data) setStats({ photos: data.length, people: new Set(data.map((d) => d.author.trim().toLowerCase())) });
+      setStatsReady(true);
     });
     const ch = sb
       .channel("subir")
@@ -144,7 +147,7 @@ export default function Subir() {
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#15151f] px-3 py-2">
           <p className="text-sm text-white/75">
             <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-500 align-middle" />
-            <b className="text-white tabular-nums">{stats.photos}</b> fotos · <b className="text-white tabular-nums">{Math.max(guests.length, 1)}</b> conectados
+            {statsReady ? <b className="text-white tabular-nums">{stats.photos}</b> : <Skeleton className="mr-1 inline-block h-3.5 w-5 align-middle" />} fotos · <b className="text-white tabular-nums">{Math.max(guests.length, 1)}</b> conectados
           </p>
           <GuestStack guests={guests} max={6} size={28} />
         </div>
@@ -181,7 +184,11 @@ export default function Subir() {
                     ) : u.status === "failed" ? (
                       <p className="font-semibold text-white/80">¡Ya está en el muro!</p>
                     ) : (
-                      <p className="font-semibold text-white/70">La IA está mirando tu foto…</p>
+                      <div className="flex flex-col gap-1.5">
+                        <p className="text-sm font-semibold text-white/60">La IA está mirando tu foto…</p>
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-2/3" />
+                      </div>
                     )}
                   </div>
                 </div>

@@ -120,3 +120,8 @@
 @keyframes kalei-twinkle { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.28; } }
 .twinkle { animation: kalei-twinkle 8s ease-in-out infinite; opacity: 0.12; }
 @media (prefers-reduced-motion: reduce) { .twinkle { animation: none; } }
+
+/* kalei-skel: skeletons planos (sin gradiente), respiran con opacidad */
+@keyframes kalei-skel { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+.skel { background: #1a1a25; animation: kalei-skel 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; opacity: 0.8; } }

@@ -9,10 +9,12 @@ import { Reel } from "@/components/reel";
 import { KaleiLogo } from "@/components/kalei-logo";
 import { KaleiBackdrop } from "@/components/kalei-backdrop";
 import { ShareRecap } from "@/components/share-recap";
+import { Skeleton } from "@/components/skeleton";
 
 export default function RecapPage() {
   const [recap, setRecap] = useState<Recap | null>(null);
   const [loading, setLoading] = useState(false);
+  const [ready, setReady] = useState(false);
   const [step, setStep] = useState(0);
   const [count, setCount] = useState(0);
   const [msg, setMsg] = useState("");
@@ -22,7 +24,10 @@ export default function RecapPage() {
   useEffect(() => {
     const sb = createClient();
     sb.from("recaps").select("*").order("created_at", { ascending: false }).limit(1)
-      .then(({ data }) => data?.[0] && setRecap(data[0] as Recap));
+      .then(({ data }) => {
+        if (data?.[0]) setRecap(data[0] as Recap);
+        setReady(true);
+      });
     sb.from("photos").select("id", { count: "exact", head: true }).then(({ count }) => setCount(count ?? 0));
     const ch = sb
       .channel("recaps")
@@ -91,6 +96,17 @@ export default function RecapPage() {
                 ))}
               </div>
             </motion.div>
+          ) : !ready ? (
+            <motion.div key="skel" className="skel relative aspect-[9/16] h-full max-h-[88dvh] rounded-[2rem]" role="status" aria-label="Cargando recap"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <div className="absolute inset-x-3 top-3 flex gap-1">
+                {Array.from({ length: 6 }).map((_, i) => <span key={i} className="h-1 flex-1 rounded-full bg-white/15" />)}
+              </div>
+              <div className="absolute inset-x-6 bottom-10 flex flex-col gap-3">
+                <span className="h-9 w-4/5 rounded-lg bg-white/10" />
+                <span className="h-9 w-3/5 rounded-lg bg-white/10" />
+              </div>
+            </motion.div>
           ) : recap ? (
             <motion.div key={recap.id} className="h-full" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
               <Reel recap={recap} />
@@ -109,12 +125,12 @@ export default function RecapPage() {
         <div className="flex items-center gap-3">
           <KaleiLogo className="h-14 w-14" />
           <div>
-            <h1 className="font-display text-4xl leading-none">{recap?.title ?? "Kalei Recap"}</h1>
+            {ready ? <h1 className="font-display text-4xl leading-none">{recap?.title ?? "Kalei Recap"}</h1> : <Skeleton className="h-10 w-64" />}
             <p className="mt-1 font-semibold text-white/60">La IA no edita video, dirige.</p>
           </div>
         </div>
 
-        <button onClick={generate} disabled={loading}
+        <button onClick={generate} disabled={loading || !ready}
           className="rounded-2xl bg-[#FF3D7F] px-6 py-4 text-lg font-black text-[#0b0b12] transition hover:bg-[#ff5a92] active:scale-95 disabled:opacity-60">
           {loading ? "La IA está dirigiendo tu recap…" : recap ? "Armar otro recap" : "Armar el recap"}
         </button>

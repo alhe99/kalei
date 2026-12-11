@@ -19,11 +19,22 @@ export function Reel({ recap }: { recap: Recap }) {
   const scenes = recap.scenes.scenes;
   const [idx, setIdx] = useState(-1);
   const [run, setRun] = useState(0);
+  const [ready, setReady] = useState<Record<string, true>>({});
   const done = idx >= scenes.length;
 
   useEffect(() => {
     setIdx(-1);
   }, [recap.id, run]);
+
+  // Precarga todas las fotos del guion durante la intro: ninguna escena entra en blanco.
+  useEffect(() => {
+    for (const s of recap.scenes.scenes) {
+      const im = new Image();
+      im.decoding = "async";
+      im.onload = () => setReady((r) => (r[s.url] ? r : { ...r, [s.url]: true }));
+      im.src = s.url;
+    }
+  }, [recap.id, recap.scenes.scenes]);
 
   useEffect(() => {
     if (done) return;
@@ -73,8 +84,9 @@ export function Reel({ recap }: { recap: Recap }) {
             initial={{ opacity: 0, scale: 1.25 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.url} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl" />
-            <motion.img src={s.url} alt={s.text} className="absolute inset-0 h-full w-full object-contain"
+            {!ready[s.url] && <div aria-hidden className="skel absolute inset-0" />}
+            <img src={s.url} alt="" className={`absolute inset-0 h-full w-full scale-125 object-cover blur-2xl transition-opacity duration-500 ${ready[s.url] ? "opacity-60" : "opacity-0"}`} />
+            <motion.img src={s.url} alt={s.text} className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-500 ${ready[s.url] ? "opacity-100" : "opacity-0"}`}
               initial={kb.from} animate={kb.to} transition={{ duration: SCENE_MS / 1000 + 0.6, ease: "linear" }} />
             <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
             <div className="absolute inset-x-6 bottom-10 z-20 flex flex-col gap-4">

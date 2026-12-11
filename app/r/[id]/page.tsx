@@ -7,6 +7,7 @@ import { Reel } from "@/components/reel";
 import { ShareRecap } from "@/components/share-recap";
 import { KaleiWordmark } from "@/components/kalei-wordmark";
 import { KaleiBackdrop } from "@/components/kalei-backdrop";
+import { RecapSkeleton } from "@/components/skeleton";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -47,7 +48,7 @@ export default function Page({ params }: Props) {
   return (
     <main className="relative flex min-h-dvh flex-col items-center gap-8 px-6 py-8 lg:flex-row lg:justify-center lg:gap-14">
       <KaleiBackdrop dim={72} />
-      <Suspense fallback={<p className="mt-40 text-xl text-white/60">Cargando recap…</p>}>
+      <Suspense fallback={<RecapSkeleton />}>
         <SharedRecap params={params} />
       </Suspense>
     </main>

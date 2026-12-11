@@ -51,6 +51,7 @@ function spanOf(p: Photo, aspect?: number) {
 
 export default function Muro() {
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [origin, setOrigin] = useState("");
   const [aspects, setAspects] = useState<Record<string, number>>({});
   const [queue, setQueue] = useState<Photo[]>([]);
@@ -75,7 +76,10 @@ export default function Muro() {
     window.addEventListener("resize", onResize);
     const sb = createClient();
     sb.from("photos").select("*").order("created_at", { ascending: false }).limit(400)
-      .then(({ data }) => data && setPhotos((prev) => merge(prev, data as Photo[])));
+      .then(({ data }) => {
+        if (data) setPhotos((prev) => merge(prev, data as Photo[]));
+        setLoaded(true);
+      });
     const ch = sb
       .channel("muro")
       .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, (payload) => {
@@ -154,7 +158,7 @@ export default function Muro() {
   const cols = Math.max(2, Math.floor((vp.w - 32 + 8) / (cellPx + 8)));
   const rows = Math.max(2, Math.ceil((vp.h - 150) / (cellPx + 8)));
   const cellsUsed = tiles.reduce((n, p) => n + (spanOf(p, aspects[p.id]).includes("col-span-2 row-span-2") ? 4 : spanOf(p, aspects[p.id]) ? 2 : 1), 0);
-  const fillers = filter ? 0 : Math.max(0, cols * rows - cellsUsed);
+  const fillers = filter || !loaded ? 0 : Math.max(0, cols * rows - cellsUsed);
 
   return (
     <main className="relative min-h-dvh overflow-hidden pb-20">
@@ -167,7 +171,7 @@ export default function Muro() {
           <KaleiWordmark as="h1" className="text-5xl" />
           <p className="mt-1 flex items-center gap-2 text-white/70">
             <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
-            En vivo · <b className="text-white tabular-nums">{photos.length}</b> fotos · <b className="text-white tabular-nums">{people}</b> personas{guests.length > 0 && <> · <b className="text-white tabular-nums">{guests.length}</b> conectados</>}
+            En vivo · {loaded ? <b className="text-white tabular-nums">{photos.length}</b> : <span aria-hidden className="skel inline-block h-4 w-6 rounded-md align-middle" />} fotos · {loaded ? <b className="text-white tabular-nums">{people}</b> : <span aria-hidden className="skel inline-block h-4 w-6 rounded-md align-middle" />} personas{guests.length > 0 && <> · <b className="text-white tabular-nums">{guests.length}</b> conectados</>}
           </p>
         </div>
         <GuestStack guests={guests} max={10} size={40} />
@@ -205,15 +209,20 @@ export default function Muro() {
                   className={`group relative overflow-hidden rounded-2xl bg-white/5 ${spanOf(p, aspects[p.id])}`}
                   style={{ boxShadow: isSpot ? `0 0 0 4px ${c}` : undefined, zIndex: isSpot ? 10 : 1 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {!aspects[p.id] && <div aria-hidden className="skel absolute inset-0" />}
                   <img src={p.url} alt={p.caption ?? `Foto de ${p.author}`} decoding="async"
                     onLoad={(e) => { const im = e.currentTarget; setAspects((a) => (a[p.id] ? a : { ...a, [p.id]: im.naturalWidth / im.naturalHeight })); }}
-                    className={`h-full w-full object-cover ${i % 2 ? "kb-alt" : "kb"}`} style={{ animationDelay: `-${(i * 3.7) % 18}s` }} />
+                    className={`h-full w-full object-cover transition-opacity duration-700 ${aspects[p.id] ? "opacity-100" : "opacity-0"} ${i % 2 ? "kb-alt" : "kb"}`} style={{ animationDelay: `-${(i * 3.7) % 18}s` }} />
                   <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent p-3 pt-14">
                     {p.caption ? (
                       <motion.p key={p.caption} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                         className={`font-black leading-tight ${(p.score ?? 0) >= 8 ? "text-2xl" : "text-base"}`}>{p.caption}</motion.p>
                     ) : p.status === "pending" ? (
-                      <p className="text-sm font-semibold text-white/70">La IA está mirando…</p>
+                      <div className="flex flex-col gap-1.5">
+                        <p className="text-sm font-semibold text-white/70">La IA está mirando…</p>
+                        <span aria-hidden className="skel block h-3.5 w-11/12 rounded-md" />
+                        <span aria-hidden className="skel block h-3.5 w-2/3 rounded-md" />
+                      </div>
                     ) : null}
                     <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-white/80">
                       <span className="h-2 w-2 shrink-0" style={{ background: c }} />
@@ -225,6 +234,10 @@ export default function Muro() {
               );
             })}
           </AnimatePresence>
+          {!loaded && Array.from({ length: cols * rows }).map((_, i) => (
+            <div key={`s${i}`} aria-hidden className={`skel rounded-2xl ${i === 0 || i === 5 ? "col-span-2 row-span-2" : ""}`}
+              style={{ animationDelay: `${(i % 7) * 120}ms` }} />
+          ))}
           {Array.from({ length: fillers }).map((_, i) => {
             const tint = PALETTE[(i * 5) % PALETTE.length];
             const invite = i % 11 === 5;
@@ -288,7 +301,7 @@ export default function Muro() {
         </AnimatePresence>
       </LayoutGroup>
 
-      {photos.length === 0 && <p className="mt-24 text-center text-2xl text-white/60">Escanea el QR y sube la primera foto</p>}
+      {loaded && photos.length === 0 && <p className="mt-24 text-center text-2xl text-white/60">Escanea el QR y sube la primera foto</p>}
 
       {/* quién está subiendo ahora (Realtime Presence) */}
       <div className="fixed bottom-20 left-6 z-40 flex flex-col gap-2">
