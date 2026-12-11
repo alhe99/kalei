@@ -158,12 +158,7 @@ export default function Muro() {
 
   return (
     <main className="relative min-h-dvh overflow-hidden pb-20">
-      {/* fondo caleidoscopio */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="spin-slow absolute left-1/2 top-1/2 h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2 opacity-25 blur-3xl"
-          style={{ background: "conic-gradient(from 0deg, #FF3D7F, #FF9F1C, #FFD23F, #2EC4B6, #3A86FF, #8338EC, #FF3D7F)" }} />
-        <div className="absolute inset-0 bg-[#0b0b12]/70" />
-      </div>
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#0b0b12]" />
       {gl && <MuroGL spotUrl={spotUrl} arrival={arrival} onArrivalDone={popFeatured} onFail={glFail} />}
 
       <motion.header animate={{ opacity: gl && live ? 0.12 : 1 }} transition={{ duration: 0.5 }}
@@ -172,7 +167,7 @@ export default function Muro() {
           <KaleiWordmark as="h1" className="text-5xl" />
           <p className="mt-1 flex items-center gap-2 text-white/70">
             <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
-            EN VIVO · <b className="text-white tabular-nums">{photos.length}</b> fotos · <b className="text-white tabular-nums">{people}</b> personas{guests.length > 0 && <> · <b className="text-white tabular-nums">{guests.length}</b> conectados</>}
+            En vivo · <b className="text-white tabular-nums">{photos.length}</b> fotos · <b className="text-white tabular-nums">{people}</b> personas{guests.length > 0 && <> · <b className="text-white tabular-nums">{guests.length}</b> conectados</>}
           </p>
         </div>
         <GuestStack guests={guests} max={10} size={40} />
@@ -186,7 +181,7 @@ export default function Muro() {
             </button>
           ))}
         </nav>
-        <Link href="/recap" className="rounded-2xl bg-white px-5 py-3 text-lg font-black text-black transition hover:scale-105">Armar recap ▶</Link>
+        <Link href="/recap" className="rounded-2xl bg-white px-5 py-3 text-lg font-black text-black transition hover:scale-105">Armar recap</Link>
         {origin && (
           <div className="flex items-center gap-3 rounded-2xl bg-white p-2 text-black">
             <QRCodeSVG value={`${origin}/subir`} size={88} />
@@ -208,23 +203,23 @@ export default function Muro() {
                   initial={{ opacity: 0, scale: 0.5, rotate: -6 }} animate={hidden ? { opacity: 0, scale: 0.6, rotate: 0 } : { opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5 }}
                   transition={{ type: "spring", stiffness: 220, damping: 26 }}
                   className={`group relative overflow-hidden rounded-2xl bg-white/5 ${spanOf(p, aspects[p.id])}`}
-                  style={{ boxShadow: isSpot ? `0 0 0 3px ${c}, 0 0 40px ${c}aa` : `inset 0 0 0 1px ${c}55`, zIndex: isSpot ? 10 : 1 }}>
+                  style={{ boxShadow: isSpot ? `0 0 0 4px ${c}` : undefined, zIndex: isSpot ? 10 : 1 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.url} alt={p.caption ?? `Foto de ${p.author}`} decoding="async"
                     onLoad={(e) => { const im = e.currentTarget; setAspects((a) => (a[p.id] ? a : { ...a, [p.id]: im.naturalWidth / im.naturalHeight })); }}
                     className={`h-full w-full object-cover ${i % 2 ? "kb-alt" : "kb"}`} style={{ animationDelay: `-${(i * 3.7) % 18}s` }} />
-                  <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold backdrop-blur">
-                    <span className="h-2 w-2 rounded-full" style={{ background: c }} />{catOf(p)}
-                  </span>
-                  {(p.score ?? 0) >= 8 && <span className="absolute right-2 top-2 rounded-full bg-[#FFD23F] px-2.5 py-1 text-xs font-black text-black">★ momento top</span>}
                   <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent p-3 pt-14">
                     {p.caption ? (
                       <motion.p key={p.caption} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                         className={`font-black leading-tight ${(p.score ?? 0) >= 8 ? "text-2xl" : "text-base"}`}>{p.caption}</motion.p>
                     ) : p.status === "pending" ? (
-                      <p className="animate-pulse text-sm font-semibold text-white/80">✨ La IA está mirando…</p>
+                      <p className="text-sm font-semibold text-white/70">La IA está mirando…</p>
                     ) : null}
-                    <p className="mt-1 text-xs font-semibold text-white/70">— {p.author}</p>
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-white/80">
+                      <span className="h-2 w-2 shrink-0" style={{ background: c }} />
+                      {catOf(p)} · {p.author}
+                      {(p.score ?? 0) >= 8 && <span className="font-black text-[#FFD23F]">· Momento top</span>}
+                    </p>
                   </figcaption>
                 </motion.figure>
               );
@@ -244,7 +239,7 @@ export default function Muro() {
                 )}
                 {invite && (
                   <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm font-bold text-white/55 transition-colors group-hover:text-white">
-                    📸 Tu foto aquí
+                    Tu foto aquí
                   </span>
                 )}
               </Link>
@@ -260,7 +255,7 @@ export default function Muro() {
               <motion.p className="text-5xl font-black drop-shadow-[0_4px_30px_rgba(0,0,0,0.9)]"
                 initial={{ y: -40, opacity: 0, letterSpacing: "0.3em" }} animate={{ y: 0, opacity: 1, letterSpacing: "0em" }}
                 transition={{ delay: 0.9, type: "spring", stiffness: 160, damping: 20 }}>
-                📸 <span style={{ color: colorFor(live.author) }}>{live.author}</span> acaba de subir
+                <span style={{ color: colorFor(live.author) }}>{live.author}</span> acaba de subir
               </motion.p>
               {live.review ? (
                 <motion.p className="max-w-4xl text-3xl font-bold italic drop-shadow-[0_4px_30px_rgba(0,0,0,0.9)]"
@@ -273,12 +268,12 @@ export default function Muro() {
         </AnimatePresence>
         <AnimatePresence>
           {live && !gl && (
-            <motion.div key={`ov-${live.id}`} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-black/75 p-10 backdrop-blur-md"
+            <motion.div key={`ov-${live.id}`} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[#0b0b12]/90 p-10"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <motion.p className="text-4xl font-black" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}>
-                📸 {live.author} acaba de subir
+                {live.author} acaba de subir
               </motion.p>
-              <motion.div layoutId={live.id} className="overflow-hidden rounded-3xl shadow-2xl ring-4 ring-white"
+              <motion.div layoutId={live.id} className="overflow-hidden rounded-3xl ring-4 ring-white"
                 initial={{ scale: 0.3, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 200, damping: 18 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={live.url} alt="" className="max-h-[62vh] max-w-[80vw] object-contain" />
@@ -293,13 +288,13 @@ export default function Muro() {
         </AnimatePresence>
       </LayoutGroup>
 
-      {photos.length === 0 && <p className="mt-24 text-center text-2xl text-white/60">Escanea el QR y sube la primera foto ✨</p>}
+      {photos.length === 0 && <p className="mt-24 text-center text-2xl text-white/60">Escanea el QR y sube la primera foto</p>}
 
       {/* quién está subiendo ahora (Realtime Presence) */}
       <div className="fixed bottom-20 left-6 z-40 flex flex-col gap-2">
         <AnimatePresence>
           {uploading.slice(0, 4).map((g) => (
-            <motion.div key={g.name.toLowerCase()} className="flex items-center gap-3 rounded-full border border-white/15 bg-black/80 py-2 pl-2 pr-5 text-lg font-bold shadow-2xl backdrop-blur"
+            <motion.div key={g.name.toLowerCase()} className="flex items-center gap-3 rounded-full bg-[#1b1b26] py-2 pl-2 pr-5 text-lg font-bold shadow-2xl"
               initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -60, opacity: 0 }}>
               <span className="flex h-9 w-9 items-center justify-center rounded-full font-black text-[#0b0b12]" style={{ background: g.color }}>{g.name[0]?.toUpperCase()}</span>
               {g.name} está subiendo {g.count > 1 ? `${g.count} fotos` : "una foto"}
@@ -315,13 +310,12 @@ export default function Muro() {
 
       {/* cinta de reseñas */}
       {reviews.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 overflow-hidden border-t border-white/10 bg-black/70 py-3 backdrop-blur-xl">
+        <div className="fixed inset-x-0 bottom-0 z-30 overflow-hidden bg-[#15151f] py-3">
           <div className="marquee flex w-max gap-10 whitespace-nowrap text-lg">
             {[...reviews, ...reviews].map((p, i) => (
               <span key={i} className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full" style={{ background: COLORS[catOf(p)] ?? "#fff" }} />
                 <span className="italic">“{p.review}”</span>
-                <b>— {p.author}</b>
+                <b>{p.author}</b>
               </span>
             ))}
           </div>

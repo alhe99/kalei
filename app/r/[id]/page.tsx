@@ -37,7 +37,7 @@ async function SharedRecap({ params }: Props) {
         <h1 className="font-display text-4xl leading-none">{recap.title}</h1>
         <p className="whitespace-pre-line text-lg leading-snug text-white/85">{recap.post}</p>
         <ShareRecap recap={recap} />
-        <Link href="/subir" className="rounded-2xl border border-white/20 px-6 py-3 text-center font-bold transition hover:bg-white/10">📸 Sube tu foto al muro</Link>
+        <Link href="/subir" className="rounded-2xl bg-[#15151f] px-6 py-3 text-center font-bold transition hover:bg-[#1f1f2c]">Sube tu foto al muro</Link>
       </aside>
     </>
   );

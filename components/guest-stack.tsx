@@ -16,7 +16,6 @@ export function GuestStack({ guests, max = 8, size = 36 }: { guests: Guest[]; ma
               className={`relative flex items-center justify-center rounded-full border-2 border-[#0b0b12] font-black text-[#0b0b12] ${g.uploading ? "ring-2 ring-white" : ""}`}
               style={{ width: size, height: size, background: g.color, fontSize: size * 0.42 }}>
               {g.name.trim()[0]?.toUpperCase()}
-              {g.uploading && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 animate-ping rounded-full bg-white" />}
             </motion.span>
           ))}
         </AnimatePresence>

@@ -35,7 +35,7 @@ export function Reel({ recap }: { recap: Recap }) {
   const kb = KEN_BURNS[idx % KEN_BURNS.length];
 
   return (
-    <div className="relative aspect-[9/16] h-full max-h-[88dvh] overflow-hidden rounded-[2rem] bg-black shadow-2xl ring-1 ring-white/10"
+    <div className="relative aspect-[9/16] h-full max-h-[88dvh] overflow-hidden rounded-[2rem] bg-black"
       onClick={() => (done ? setRun((r) => r + 1) : setIdx((i) => i + 1))}>
       {/* barras de progreso estilo stories */}
       <div className="absolute inset-x-3 top-3 z-30 flex gap-1">
@@ -55,8 +55,6 @@ export function Reel({ recap }: { recap: Recap }) {
         {idx === -1 ? (
           <motion.div key={`intro-${run}`} className="absolute inset-0 flex flex-col items-center justify-center gap-6 overflow-hidden bg-[#0b0b12] p-8 text-center"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.3 }} transition={{ duration: 0.35 }}>
-            <div className="absolute left-1/2 top-1/2 h-[200%] w-[200%] -translate-x-1/2 -translate-y-1/2 opacity-40 blur-2xl"
-              style={{ background: "conic-gradient(from 0deg, #FF3D7F, #FF9F1C, #FFD23F, #2EC4B6, #3A86FF, #8338EC, #FF3D7F)" }} />
             <motion.div className="relative" initial={{ rotate: -180, scale: 0 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 160, damping: 14 }}>
               <KaleiLogo className="h-28 w-28" />
             </motion.div>
@@ -89,15 +87,15 @@ export function Reel({ recap }: { recap: Recap }) {
                 ))}
               </h3>
               {s.quote && (
-                <motion.p className="max-w-[90%] rounded-2xl bg-white/90 px-4 py-3 text-lg font-semibold leading-snug text-black"
+                <motion.p className="max-w-[90%] rounded-2xl bg-white px-4 py-3 text-lg font-semibold leading-snug text-black"
                   initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.7, type: "spring", stiffness: 260, damping: 24 }}>
-                  “{s.quote}” <span className="font-black">— {s.quote_author}</span>
+                  “{s.quote}” <span className="font-black">{s.quote_author}</span>
                 </motion.p>
               )}
             </div>
           </motion.div>
         ) : (
-          <motion.div key={`end-${run}`} className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-gradient-to-br from-[#8338EC] via-[#FF3D7F] to-[#FF9F1C] p-8 text-center"
+          <motion.div key={`end-${run}`} className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[#FF3D7F] p-8 text-center text-[#0b0b12]"
             initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45 }}>
             <motion.h3 className="font-display text-5xl leading-none" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}>
               {recap.title}
@@ -105,11 +103,11 @@ export function Reel({ recap }: { recap: Recap }) {
             <motion.p className="text-xl font-bold" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }}>
               {recap.scenes.photos} fotos · {recap.scenes.people} personas
             </motion.p>
-            <motion.div className="mt-6 flex items-center gap-2 rounded-full bg-black/80 px-4 py-2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75 }}>
+            <motion.div className="mt-6 flex items-center gap-2 rounded-full bg-[#0b0b12] px-4 py-2 text-white" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75 }}>
               <KaleiLogo className="h-7 w-7" />
               <span className="font-bold">Hecho con Kalei</span>
             </motion.div>
-            <p className="absolute bottom-6 text-sm text-white/80">Toca para repetir</p>
+            <p className="absolute bottom-6 text-sm font-semibold">Toca para repetir</p>
           </motion.div>
         )}
       </AnimatePresence>

@@ -74,8 +74,8 @@ export default function Subir() {
     const bad = arr.length - good.length;
     const room = MAX - picked.length;
     const take = good.slice(0, Math.max(0, room));
-    if (bad) setNotice(`Solo fotos 📸 — ${bad === 1 ? "ese archivo no es una foto" : `${bad} archivos no eran fotos`}`);
-    else if (good.length > take.length) setNotice(`Máximo ${MAX} fotos por envío`);
+    if (bad) setNotice(bad === 1 ? "Solo se aceptan fotos. Ese archivo no es una foto." : `Solo se aceptan fotos. ${bad} archivos no eran fotos.`);
+    else if (good.length > take.length) setNotice(`Máximo ${MAX} fotos por envío.`);
     if (!take.length) return;
     setActive(picked.length);
     setPicked((prev) => [...prev, ...take.map((file) => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) }))]);
@@ -141,9 +141,9 @@ export default function Subir() {
 
       <header className="flex flex-col gap-3">
         <KaleiWordmark as="h1" className="text-[2.6rem]" />
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/40 px-3 py-2 backdrop-blur">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#15151f] px-3 py-2">
           <p className="text-sm text-white/75">
-            <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-red-500 align-middle" />
+            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-500 align-middle" />
             <b className="text-white tabular-nums">{stats.photos}</b> fotos · <b className="text-white tabular-nums">{Math.max(guests.length, 1)}</b> conectados
           </p>
           <GuestStack guests={guests} max={6} size={28} />
@@ -153,7 +153,7 @@ export default function Subir() {
       <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4" role="status" aria-live="polite">
         <AnimatePresence>
           {notice && (
-            <motion.p key={notice} className="rounded-full bg-[#FFD23F] px-4 py-2 text-center text-sm font-black text-black shadow-xl"
+            <motion.p key={notice} className="rounded-full bg-[#FFD23F] px-4 py-2 text-center text-sm font-black text-black shadow-lg"
               initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -40, opacity: 0 }}>
               {notice}
             </motion.p>
@@ -163,25 +163,25 @@ export default function Subir() {
 
       <AnimatePresence mode="wait">
         {state === "done" ? (
-          <motion.div key="done" className="relative flex flex-col items-center gap-5 rounded-3xl border border-white/10 bg-white/5 p-6 text-center backdrop-blur"
+          <motion.div key="done" className="relative flex flex-col items-center gap-5 rounded-3xl bg-[#15151f] p-6 text-center"
             initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
             <Confetti />
-            <p className="font-display text-3xl">¡Listo, {name}! Ya estás en el muro 🎉</p>
+            <p className="font-display text-3xl">Listo, {name}. Ya estás en el muro.</p>
             <div className="flex w-full flex-col gap-3">
               {uploads.map((u) => (
-                <div key={u.id} className="flex items-center gap-3 rounded-2xl bg-black/40 p-2 text-left">
+                <div key={u.id} className="flex items-center gap-3 rounded-2xl bg-[#0b0b12] p-2 text-left">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={u.preview} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                   <div className="min-w-0 flex-1">
                     {u.caption ? (
                       <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-                        <p className="text-xs font-bold uppercase tracking-wide text-[#2EC4B6]">✨ La IA dice · {u.category}</p>
+                        <p className="text-sm font-semibold text-[#2EC4B6]">La IA lo vio así · {u.category}</p>
                         <p className="font-bold leading-tight">{u.caption}</p>
                       </motion.div>
                     ) : u.status === "failed" ? (
                       <p className="font-semibold text-white/80">¡Ya está en el muro!</p>
                     ) : (
-                      <p className="animate-pulse font-semibold text-white/70">✨ La IA está mirando tu foto…</p>
+                      <p className="font-semibold text-white/70">La IA está mirando tu foto…</p>
                     )}
                   </div>
                 </div>
@@ -193,34 +193,33 @@ export default function Subir() {
         ) : (
           <motion.form key="form" id="subir" onSubmit={submit} className="flex flex-col gap-5" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <label className="flex flex-col gap-2">
-              <span className="text-sm font-bold text-white/70">1 · Tu nombre</span>
+              <span className="text-sm font-bold text-white/70">Tu nombre</span>
               <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required placeholder="María" autoComplete="given-name"
-                className="rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-lg outline-none backdrop-blur focus:border-white/60" />
+                className="rounded-2xl border border-white/15 bg-[#15151f] px-4 py-3.5 text-lg outline-none focus:border-white/60" />
             </label>
 
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-bold text-white/70">2 · Tus fotos <span className="font-semibold text-white/40">(solo fotos, hasta {MAX})</span></span>
+              <span className="text-sm font-bold text-white/70">Tus fotos <span className="font-semibold text-white/40">(solo fotos, hasta {MAX})</span></span>
 
               {cur ? (
                 <>
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-white/15">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-black">
                     <AnimatePresence mode="popLayout" initial={false}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <motion.img key={cur.id} src={cur.url} alt="Preview de tu foto" className="absolute inset-0 h-full w-full object-cover"
                         initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.35 }} />
                     </AnimatePresence>
-                    <span className="absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs font-bold backdrop-blur">✨ La IA la cataloga al subir</span>
-                    <button type="button" aria-label="Quitar esta foto" onClick={() => remove(cur.id)}
-                      className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 font-black backdrop-blur active:scale-90">✕</button>
+                                        <button type="button" aria-label="Quitar esta foto" onClick={() => remove(cur.id)}
+                      className="absolute right-3 top-3 rounded-full bg-[#0b0b12]/85 px-3 py-1.5 text-sm font-bold active:scale-95">Quitar</button>
                     {picked.length > 1 && (
                       <span className="absolute right-3 top-14 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-bold tabular-nums">{active + 1}/{picked.length}</span>
                     )}
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent p-4 pt-20">
                       {review.trim() && <p className="mb-1 text-lg font-semibold italic leading-snug">“{review.trim()}”</p>}
-                      <p className="text-sm font-bold text-white/80">— {name.trim() || "Tu nombre"}</p>
+                      <p className="text-sm font-bold text-white/80">{name.trim() || "Tu nombre"}</p>
                     </div>
                   </div>
-                  <p className="text-center text-xs font-semibold text-white/50">Así se verá en el muro</p>
+                  <p className="text-center text-sm text-white/60">Así se verá en el muro. La IA la describe al subirla.</p>
                   <div className="flex gap-2 overflow-x-auto pb-1">
                     {picked.map((p, i) => (
                       <button key={p.id} type="button" onClick={() => setActive(i)} aria-label={`Ver foto ${i + 1}`}
@@ -238,30 +237,27 @@ export default function Subir() {
                   </div>
                 </>
               ) : (
-                <div className={`relative overflow-hidden rounded-3xl p-[2px] transition ${dragging ? "scale-[1.02]" : ""}`}>
-                  <div className="spin-slow absolute inset-[-60%]" style={{ background: "conic-gradient(from 0deg, #FF3D7F, #FF9F1C, #FFD23F, #2EC4B6, #3A86FF, #8338EC, #FF3D7F)", animationDuration: "8s" }} />
-                  <div className="relative flex flex-col gap-4 rounded-[calc(1.5rem-2px)] bg-[#0b0b12]/95 p-5">
+                <div className={`rounded-3xl transition ${dragging ? "bg-[#1f1f2c]" : "bg-[#15151f]"}`}>
+                  <div className="flex flex-col gap-4 p-5">
                     <p className="text-center font-display text-2xl">{dragging ? "Suelta tus fotos aquí" : "¿Qué estás viviendo?"}</p>
                     <div className="grid grid-cols-2 gap-3">
-                      <label className="flex cursor-pointer flex-col items-center gap-1 rounded-2xl bg-gradient-to-br from-[#FF3D7F] to-[#FF9F1C] p-5 text-center font-black text-black shadow-lg shadow-[#FF3D7F]/30 active:scale-95">
-                        <span className="text-4xl">📷</span>
+                      <label className="flex cursor-pointer items-center justify-center rounded-2xl bg-[#FF3D7F] px-4 py-6 text-center text-lg font-black text-[#0b0b12] active:scale-95">
                         Tomar foto
                         <input type="file" accept={ACCEPT} capture="environment" className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                       </label>
-                      <label className="flex cursor-pointer flex-col items-center gap-1 rounded-2xl bg-gradient-to-br from-[#3A86FF] to-[#8338EC] p-5 text-center font-black shadow-lg shadow-[#3A86FF]/30 active:scale-95">
-                        <span className="text-4xl">🖼️</span>
+                      <label className="flex cursor-pointer items-center justify-center rounded-2xl bg-white px-4 py-6 text-center text-lg font-black text-[#0b0b12] active:scale-95">
                         Galería
                         <input type="file" accept={ACCEPT} multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                       </label>
                     </div>
-                    <p className="text-center text-xs text-white/50">JPG, PNG, WebP o HEIC · también puedes arrastrarlas aquí</p>
+                    <p className="text-center text-sm text-white/60">JPG, PNG, WebP o HEIC. En la compu también puedes arrastrarlas aquí.</p>
                   </div>
                 </div>
               )}
             </div>
 
             <label className="flex flex-col gap-2">
-              <span className="text-sm font-bold text-white/70">3 · ¿Qué está pasando? <span className="font-semibold text-white/40">(opcional)</span></span>
+              <span className="text-sm font-bold text-white/70">¿Qué está pasando? <span className="font-semibold text-white/40">(opcional)</span></span>
               <div className="flex flex-wrap gap-2">
                 {IDEAS.map((idea) => (
                   <button key={idea} type="button" onClick={() => setReview(idea)}
@@ -271,12 +267,12 @@ export default function Subir() {
                 ))}
               </div>
               <textarea value={review} onChange={(e) => setReview(e.target.value)} maxLength={280} rows={2} placeholder="Lo mejor fue el café"
-                className="rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-lg outline-none backdrop-blur focus:border-white/60" />
+                className="rounded-2xl border border-white/15 bg-[#15151f] px-4 py-3 text-lg outline-none focus:border-white/60" />
             </label>
 
             {others.length > 0 && (
               <p className="text-center text-sm text-white/60">
-                {others.slice(0, 3).map((g) => g.name).join(", ")}{others.length > 3 ? ` y ${others.length - 3} más` : ""} también {others.length === 1 ? "está" : "están"} aquí 👋
+                {others.slice(0, 3).map((g) => g.name).join(", ")}{others.length > 3 ? ` y ${others.length - 3} más` : ""} también {others.length === 1 ? "está" : "están"} aquí.
               </p>
             )}
             {state === "error" && <p className="text-center text-sm font-semibold text-amber-300">No se pudo subir. Revisa tu conexión e intenta otra vez.</p>}
@@ -287,16 +283,16 @@ export default function Subir() {
       {state !== "done" && (
         <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-5 pb-5 pt-3">
           <button form="subir" disabled={state === "sending" || !picked.length || !name.trim()}
-            className="relative w-full overflow-hidden rounded-2xl bg-white px-6 py-4 text-lg font-black text-black shadow-2xl shadow-black/60 transition active:scale-95 disabled:opacity-40">
+            className="relative w-full overflow-hidden rounded-2xl bg-white px-6 py-4 text-lg font-black text-black transition active:scale-95 disabled:opacity-40">
             {state === "sending" && (
-              <motion.span className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#2EC4B6] to-[#FFD23F]"
+              <motion.span className="absolute inset-y-0 left-0 bg-[#2EC4B6]"
                 animate={{ width: `${((sent + 0.5) / Math.max(picked.length, 1)) * 100}%` }} transition={{ duration: 0.4 }} />
             )}
             <span className="relative">
               {state === "sending"
                 ? `Subiendo ${Math.min(sent + 1, picked.length)} de ${picked.length}…`
                 : !name.trim() ? "Escribe tu nombre" : !picked.length ? "Elige al menos una foto"
-                : picked.length > 1 ? `Subir ${picked.length} fotos al muro ▶` : "Subir al muro ▶"}
+                : picked.length > 1 ? `Subir ${picked.length} fotos al muro` : "Subir al muro"}
             </span>
           </button>
         </div>

@@ -74,10 +74,10 @@ export default function RecapPage() {
   return (
     <main className="relative flex min-h-dvh flex-col items-center gap-8 px-6 py-8 lg:flex-row lg:items-center lg:justify-center lg:gap-14">
       <KaleiBackdrop dim={72} />
-      <div ref={stage} className="flex h-[88dvh] items-center justify-center bg-transparent [&:fullscreen]:h-screen [&:fullscreen]:w-screen [&:fullscreen]:bg-[#0b0b12]">
+      <div ref={stage} className="flex h-[88dvh] items-center justify-center bg-transparent [&:fullscreen]:h-dvh [&:fullscreen]:w-screen [&:fullscreen]:bg-[#0b0b12]">
         <AnimatePresence mode="wait">
           {loading ? (
-            <motion.div key="loading" className="flex aspect-[9/16] h-full max-h-[88dvh] flex-col items-center justify-center gap-8 overflow-hidden rounded-[2rem] bg-black/60 p-8 text-center ring-1 ring-white/10"
+            <motion.div key="loading" className="flex aspect-[9/16] h-full max-h-[88dvh] flex-col items-center justify-center gap-8 overflow-hidden rounded-[2rem] bg-[#15151f] p-8 text-center"
               initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.05 }}>
               <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: "linear" }}>
                 <KaleiLogo className="h-24 w-24" />
@@ -86,7 +86,7 @@ export default function RecapPage() {
                 {steps.map((s, i) => (
                   <motion.p key={s} className="text-xl font-bold" initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: i <= step ? (i === step ? 1 : 0.45) : 0, x: i <= step ? 0 : -20 }} transition={{ duration: 0.4 }}>
-                    {i < step ? "✓ " : ""}{s}
+                    {s}
                   </motion.p>
                 ))}
               </div>
@@ -96,7 +96,7 @@ export default function RecapPage() {
               <Reel recap={recap} />
             </motion.div>
           ) : (
-            <motion.div key="empty" className="flex aspect-[9/16] h-full max-h-[88dvh] flex-col items-center justify-center gap-4 rounded-[2rem] border border-dashed border-white/25 bg-black/40 p-8 text-center text-white/70"
+            <motion.div key="empty" className="flex aspect-[9/16] h-full max-h-[88dvh] flex-col items-center justify-center gap-4 rounded-[2rem] bg-[#15151f] p-8 text-center text-white/70"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <KaleiLogo className="h-20 w-20" />
               <p className="text-xl font-semibold">Aún no hay recap. Presiona el botón y la IA lo dirige.</p>
@@ -115,22 +115,22 @@ export default function RecapPage() {
         </div>
 
         <button onClick={generate} disabled={loading}
-          className="rounded-2xl bg-gradient-to-r from-[#FF3D7F] via-[#FF9F1C] to-[#FFD23F] px-6 py-4 text-lg font-black text-black shadow-lg shadow-[#FF3D7F]/30 transition hover:scale-[1.02] active:scale-95 disabled:opacity-60">
-          {loading ? "La IA está dirigiendo tu recap…" : recap ? "Armar un recap nuevo ✨" : "Armar el recap con IA ▶"}
+          className="rounded-2xl bg-[#FF3D7F] px-6 py-4 text-lg font-black text-[#0b0b12] transition hover:bg-[#ff5a92] active:scale-95 disabled:opacity-60">
+          {loading ? "La IA está dirigiendo tu recap…" : recap ? "Armar otro recap" : "Armar el recap"}
         </button>
         {recap && !loading && (
-          <button onClick={fullscreen} className="rounded-2xl border border-white/20 bg-black/30 px-6 py-3 font-bold backdrop-blur transition hover:bg-white/10">
-            ⛶ Pantalla completa
+          <button onClick={fullscreen} className="rounded-2xl bg-[#15151f] px-6 py-3 font-bold transition hover:bg-[#1f1f2c]">
+            Pantalla completa
           </button>
         )}
         {msg && <p className="text-sm font-semibold text-amber-300">{msg}</p>}
 
         {recap && (
-          <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-black/40 p-5 backdrop-blur">
-            <p className="text-sm font-bold uppercase tracking-wide text-white/50">Post listo para redes</p>
+          <div className="flex flex-col gap-3 rounded-3xl bg-[#15151f] p-5">
+            <p className="text-sm font-semibold text-white/60">Post para redes</p>
             <p className="whitespace-pre-line text-lg leading-snug">{recap.post}</p>
             <button onClick={copy} className="self-start rounded-xl bg-white px-4 py-2 font-black text-black active:scale-95">
-              {copied ? "¡Copiado! ✓" : "Copiar post"}
+              {copied ? "Copiado" : "Copiar post"}
             </button>
           </div>
         )}
