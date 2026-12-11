@@ -6,7 +6,9 @@ import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
 import { createClient } from "@/lib/supabase/client";
 import type { Photo } from "@/lib/types";
-import { KaleiLogo } from "@/components/kalei-logo";
+import { KaleiWordmark } from "@/components/kalei-wordmark";
+import { GuestStack } from "@/components/guest-stack";
+import { useRoom } from "@/lib/use-room";
 
 const PENDING = "Llegando ahora";
 const COLORS: Record<string, string> = {
@@ -50,6 +52,8 @@ export default function Muro() {
   const [filter, setFilter] = useState<string | null>(null);
   const [spot, setSpot] = useState<string | null>(null);
   const [vp, setVp] = useState({ w: 1920, h: 1080 });
+  const guests = useRoom({ role: "wall" });
+  const uploading = guests.filter((g) => g.uploading);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -130,14 +134,14 @@ export default function Muro() {
       </div>
 
       <header className="sticky top-0 z-30 flex flex-wrap items-center gap-4 bg-[#0b0b12]/70 px-6 py-4 backdrop-blur-xl">
-        <KaleiLogo className="h-14 w-14" />
         <div className="mr-auto">
-          <h1 className="text-4xl font-black leading-none tracking-tight">Kalei Recap</h1>
+          <KaleiWordmark as="h1" className="text-5xl" />
           <p className="mt-1 flex items-center gap-2 text-white/70">
             <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
-            EN VIVO · <b className="text-white tabular-nums">{photos.length}</b> fotos · <b className="text-white tabular-nums">{people}</b> personas
+            EN VIVO · <b className="text-white tabular-nums">{photos.length}</b> fotos · <b className="text-white tabular-nums">{people}</b> personas · <b className="text-white tabular-nums">{guests.length}</b> conectados
           </p>
         </div>
+        <GuestStack guests={guests} max={10} size={40} />
         <nav className="flex flex-wrap gap-2">
           {cats.map(([c, n]) => (
             <button key={c} onClick={() => setFilter(filter === c ? null : c)}
@@ -239,6 +243,24 @@ export default function Muro() {
       </LayoutGroup>
 
       {photos.length === 0 && <p className="mt-24 text-center text-2xl text-white/60">Escanea el QR y sube la primera foto ✨</p>}
+
+      {/* quién está subiendo ahora (Realtime Presence) */}
+      <div className="fixed bottom-20 left-6 z-40 flex flex-col gap-2">
+        <AnimatePresence>
+          {uploading.slice(0, 4).map((g) => (
+            <motion.div key={g.name.toLowerCase()} className="flex items-center gap-3 rounded-full border border-white/15 bg-black/80 py-2 pl-2 pr-5 text-lg font-bold shadow-2xl backdrop-blur"
+              initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -60, opacity: 0 }}>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full font-black text-[#0b0b12]" style={{ background: g.color }}>{g.name[0]?.toUpperCase()}</span>
+              {g.name} está subiendo {g.count > 1 ? `${g.count} fotos` : "una foto"}
+              <span className="flex gap-1">
+                {[0, 1, 2].map((d) => (
+                  <motion.span key={d} className="h-1.5 w-1.5 rounded-full bg-white" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 1, delay: d * 0.2 }} />
+                ))}
+              </span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
 
       {/* cinta de reseñas */}
       {reviews.length > 0 && (

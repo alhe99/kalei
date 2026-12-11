@@ -60,7 +60,7 @@ export function Reel({ recap }: { recap: Recap }) {
             <motion.div className="relative" initial={{ rotate: -180, scale: 0 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 160, damping: 14 }}>
               <KaleiLogo className="h-28 w-28" />
             </motion.div>
-            <h3 className="relative text-5xl font-black uppercase leading-[0.95] tracking-tight">
+            <h3 className="font-display relative text-5xl uppercase leading-[0.95] tracking-tight">
               {recap.title.split(" ").map((w, i) => (
                 <motion.span key={i} className="mr-[0.25em] inline-block" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.35 + i * 0.1, type: "spring", stiffness: 300, damping: 20 }}>{w}</motion.span>
@@ -80,7 +80,7 @@ export function Reel({ recap }: { recap: Recap }) {
               initial={kb.from} animate={kb.to} transition={{ duration: SCENE_MS / 1000 + 0.6, ease: "linear" }} />
             <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
             <div className="absolute inset-x-6 bottom-10 z-20 flex flex-col gap-4">
-              <h3 className="text-[2.6rem] font-black uppercase leading-[0.95] tracking-tight drop-shadow-lg">
+              <h3 className="font-display text-[2.6rem] uppercase leading-[0.95] tracking-tight drop-shadow-lg">
                 {s.text.split(" ").map((w, i) => (
                   <motion.span key={i} className="mr-[0.25em] inline-block" initial={{ opacity: 0, y: 24, rotate: -4 }}
                     animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: 0.15 + i * 0.09, type: "spring", stiffness: 380, damping: 22 }}>
@@ -99,7 +99,7 @@ export function Reel({ recap }: { recap: Recap }) {
         ) : (
           <motion.div key={`end-${run}`} className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-gradient-to-br from-[#8338EC] via-[#FF3D7F] to-[#FF9F1C] p-8 text-center"
             initial={{ opacity: 0, scale: 1.1 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45 }}>
-            <motion.h3 className="text-5xl font-black leading-none" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}>
+            <motion.h3 className="font-display text-5xl leading-none" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}>
               {recap.title}
             </motion.h3>
             <motion.p className="text-xl font-bold" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }}>
