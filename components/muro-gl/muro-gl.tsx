@@ -6,7 +6,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from "@react-three/postprocessing";
 import type { BloomEffect, ChromaticAberrationEffect } from "postprocessing";
-import { BACKDROP_FRAG, BURST_FRAG, BURST_VERT, FULLSCREEN_VERT, SHARD_FRAG, SHARD_VERT } from "./shaders";
+import { BURST_FRAG, BURST_VERT, SHARD_FRAG, SHARD_VERT } from "./shaders";
 
 export type Arrival = { id: string; url: string; color: string };
 
@@ -57,73 +57,6 @@ function FxDriver({ fx }: { fx: FxRef }) {
   return null;
 }
 
-function Backdrop({ url, fx }: { url: string | null; fx: FxRef }) {
-  const size = useThree((s) => s.size);
-  const mat = useMemo(() => new THREE.ShaderMaterial({
-    vertexShader: FULLSCREEN_VERT,
-    fragmentShader: BACKDROP_FRAG,
-    depthTest: false,
-    depthWrite: false,
-    uniforms: {
-      uTexA: { value: null },
-      uTexB: { value: null },
-      uHasA: { value: 0 },
-      uMix: { value: 0 },
-      uTime: { value: 0 },
-      uPulse: { value: 0 },
-      uEnergy: { value: 0 },
-      uRes: { value: new THREE.Vector2(1, 1) },
-      uTint: { value: new THREE.Color("#ffffff") },
-      uPal: { value: PALETTE.map((c) => new THREE.Color(c)) },
-    },
-  }), []);
-  useEffect(() => () => mat.dispose(), [mat]);
-
-  const st = useRef({ fading: false, time: 0 });
-  useEffect(() => {
-    if (!url) return;
-    let alive = true;
-    loadTex(url).then((t) => {
-      if (!alive) return;
-      const u = mat.uniforms;
-      if (!u.uTexA.value) {
-        u.uTexA.value = t;
-        u.uHasA.value = 1;
-      } else if (t !== u.uTexA.value) {
-        if (st.current.fading) u.uTexA.value = u.uTexB.value;
-        u.uTexB.value = t;
-        u.uMix.value = 0;
-        st.current.fading = true;
-      }
-    }).catch(() => {});
-    return () => { alive = false; };
-  }, [url, mat]);
-
-  useFrame((_, dt) => {
-    const u = mat.uniforms;
-    const f = fx.current;
-    st.current.time += dt * (1 + f.energy * 3);
-    u.uTime.value = st.current.time;
-    u.uPulse.value = f.pulse;
-    u.uEnergy.value = f.energy;
-    u.uTint.value.copy(f.tint);
-    u.uRes.value.set(size.width, size.height);
-    if (st.current.fading) {
-      u.uMix.value = Math.min(1, u.uMix.value + dt / 1.6);
-      if (u.uMix.value >= 1) {
-        u.uTexA.value = u.uTexB.value;
-        u.uMix.value = 0;
-        st.current.fading = false;
-      }
-    }
-  });
-
-  return (
-    <mesh frustumCulled={false} renderOrder={-1} material={mat}>
-      <planeGeometry args={[2, 2]} />
-    </mesh>
-  );
-}
 
 function buildShards(cols: number, rows: number) {
   const n = cols * rows * 2;
@@ -359,7 +292,7 @@ class GLBoundary extends Component<{ onFail: () => void; children: ReactNode }, 
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export default function MuroGL({ spotUrl, arrival, onArrivalDone, onFail }: {
+export default function MuroGL({ arrival, onArrivalDone, onFail }: {
   spotUrl: string | null;
   arrival: Arrival | null;
   onArrivalDone: (id: string) => void;
@@ -385,7 +318,8 @@ export default function MuroGL({ spotUrl, arrival, onArrivalDone, onFail }: {
         >
           <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr([1, 1.5])} flipflops={3} onFallback={() => setDpr(1)} />
           <FxDriver fx={fx} />
-          <Backdrop url={spotUrl} fx={fx} />
+          {/* fondo liso: sin caleidoscopio de la foto detrás (se veían QRs y textos espejados) */}
+          <color attach="background" args={["#0b0b12"]} />
           {arrival && <ArrivalFX key={arrival.id} arrival={arrival} fx={fx} onDone={onArrivalDone} />}
           <Effects fx={fx} />
         </Canvas>
