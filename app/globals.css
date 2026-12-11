@@ -115,3 +115,8 @@
 @media (prefers-reduced-motion: reduce) {
   .kalei-shard, .kalei-play, .kalei-turn, .kalei-letter { animation: none; }
 }
+
+/* kalei-twinkle: rellenos livianos del muro */
+@keyframes kalei-twinkle { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.28; } }
+.twinkle { animation: kalei-twinkle 8s ease-in-out infinite; opacity: 0.12; }
+@media (prefers-reduced-motion: reduce) { .twinkle { animation: none; } }

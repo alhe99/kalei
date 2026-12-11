@@ -21,13 +21,14 @@ const COLORS: Record<string, string> = {
   Momentos: "#8338EC",
 };
 const PALETTE = ["#FF3D7F", "#FF9F1C", "#FFD23F", "#2EC4B6", "#3A86FF", "#8338EC"];
+// Un fragmento de caleidoscopio por tile vacío: triángulos chicos en distintas esquinas.
 const SHARDS = [
-  "polygon(0 0, 100% 0, 0 100%)",
-  "polygon(100% 0, 100% 100%, 0 100%)",
-  "polygon(50% 0, 100% 100%, 0 100%)",
-  "polygon(0 0, 100% 50%, 0 100%)",
-  "polygon(0 0, 100% 0, 50% 100%)",
-  "polygon(100% 0, 0 50%, 100% 100%)",
+  "0,0 38,0 0,38",
+  "100,0 100,38 62,0",
+  "100,100 62,100 100,62",
+  "0,100 0,62 38,100",
+  "100,0 100,30 70,0",
+  "0,0 30,0 0,30",
 ];
 const catOf = (p: Photo) => p.category ?? (p.status === "pending" ? PENDING : "Momentos");
 
@@ -138,7 +139,7 @@ export default function Muro() {
           <KaleiWordmark as="h1" className="text-5xl" />
           <p className="mt-1 flex items-center gap-2 text-white/70">
             <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
-            EN VIVO · <b className="text-white tabular-nums">{photos.length}</b> fotos · <b className="text-white tabular-nums">{people}</b> personas · <b className="text-white tabular-nums">{guests.length}</b> conectados
+            EN VIVO · <b className="text-white tabular-nums">{photos.length}</b> fotos · <b className="text-white tabular-nums">{people}</b> personas{guests.length > 0 && <> · <b className="text-white tabular-nums">{guests.length}</b> conectados</>}
           </p>
         </div>
         <GuestStack guests={guests} max={10} size={40} />
@@ -168,7 +169,7 @@ export default function Muro() {
               const c = COLORS[catOf(p)] ?? "#fff";
               const isSpot = spot === p.id;
               return (
-                <motion.figure key={p.id} layoutId={p.id} layout
+                <motion.figure key={p.id} layoutId={p.id} layout="position"
                   initial={{ opacity: 0, scale: 0.5, rotate: -6 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5 }}
                   transition={{ type: "spring", stiffness: 220, damping: 26 }}
                   className={`group relative overflow-hidden rounded-2xl bg-white/5 ${spanOf(p, aspects[p.id])}`}
@@ -195,24 +196,19 @@ export default function Muro() {
             })}
           </AnimatePresence>
           {Array.from({ length: fillers }).map((_, i) => {
-            const src = photos.length ? photos[(i * 7) % photos.length].url : null;
-            const tint = PALETTE[i % PALETTE.length];
-            const tint2 = PALETTE[(i + 3) % PALETTE.length];
+            const tint = PALETTE[(i * 5) % PALETTE.length];
             const invite = i % 11 === 5;
             return (
               <Link key={`f${i}`} href="/subir" aria-label="Sube tu foto"
-                className="relative overflow-hidden rounded-2xl bg-[#0b0b12]">
-                {src && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={src} alt="" aria-hidden decoding="async"
-                    className={`absolute inset-0 h-full w-full scale-[2.2] object-cover opacity-45 ${i % 2 ? "kb" : "kb-alt"}`}
-                    style={{ objectPosition: `${(i * 37) % 100}% ${(i * 53) % 100}%`, animationDelay: `-${(i * 2.3) % 18}s` }} />
-                )}
-                <div className="absolute inset-0 mix-blend-color" style={{ background: tint }} />
-                <div className="absolute inset-0 opacity-50 mix-blend-overlay" style={{ background: tint2, clipPath: SHARDS[i % SHARDS.length] }} />
-                <div className="absolute inset-0 bg-[#0b0b12]/50" />
+                className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.025] transition-colors hover:bg-white/[0.06]">
+                <svg viewBox="0 0 100 100" aria-hidden className="twinkle absolute inset-0 h-full w-full"
+                  style={{ animationDelay: `-${(i * 1.7) % 9}s`, animationDuration: `${7 + (i % 5)}s` }}>
+                  <polygon points={SHARDS[i % SHARDS.length]} fill={tint} />
+                </svg>
                 {invite && (
-                  <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-base font-black drop-shadow-lg">📸 Tu foto aquí</span>
+                  <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm font-bold text-white/55 transition-colors group-hover:text-white">
+                    📸 Tu foto aquí
+                  </span>
                 )}
               </Link>
             );
