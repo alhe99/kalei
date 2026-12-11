@@ -18,6 +18,15 @@ const COLORS: Record<string, string> = {
   "Comida y café": "#FFD23F",
   Momentos: "#8338EC",
 };
+const PALETTE = ["#FF3D7F", "#FF9F1C", "#FFD23F", "#2EC4B6", "#3A86FF", "#8338EC"];
+const SHARDS = [
+  "polygon(0 0, 100% 0, 0 100%)",
+  "polygon(100% 0, 100% 100%, 0 100%)",
+  "polygon(50% 0, 100% 100%, 0 100%)",
+  "polygon(0 0, 100% 50%, 0 100%)",
+  "polygon(0 0, 100% 0, 50% 100%)",
+  "polygon(100% 0, 0 50%, 100% 100%)",
+];
 const catOf = (p: Photo) => p.category ?? (p.status === "pending" ? PENDING : "Momentos");
 
 function merge(prev: Photo[], rows: Photo[]) {
@@ -40,9 +49,13 @@ export default function Muro() {
   const [queue, setQueue] = useState<Photo[]>([]);
   const [filter, setFilter] = useState<string | null>(null);
   const [spot, setSpot] = useState<string | null>(null);
+  const [vp, setVp] = useState({ w: 1920, h: 1080 });
 
   useEffect(() => {
     setOrigin(window.location.origin);
+    const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    onResize();
+    window.addEventListener("resize", onResize);
     const sb = createClient();
     sb.from("photos").select("*").order("created_at", { ascending: false }).limit(400)
       .then(({ data }) => data && setPhotos((prev) => merge(prev, data as Photo[])));
@@ -57,6 +70,7 @@ export default function Muro() {
       .subscribe();
     return () => {
       sb.removeChannel(ch);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -99,9 +113,12 @@ export default function Muro() {
 
   const people = useMemo(() => new Set(photos.map((p) => p.author.trim().toLowerCase())).size, [photos]);
   const reviews = useMemo(() => photos.filter((p) => p.review).slice(0, 30), [photos]);
-  const cell = photos.length <= 6 ? "clamp(220px, 22vw, 420px)" : photos.length <= 16 ? "clamp(180px, 16vw, 320px)" : "clamp(150px, 12vw, 240px)";
+  const cellPx = vp.w < 640 ? 120 : photos.length <= 12 ? 190 : photos.length <= 30 ? 165 : 140;
+  const cell = `${cellPx}px`;
+  const cols = Math.max(2, Math.floor((vp.w - 32 + 8) / (cellPx + 8)));
+  const rows = Math.max(2, Math.ceil((vp.h - 150) / (cellPx + 8)));
   const cellsUsed = tiles.reduce((n, p) => n + (spanOf(p, aspects[p.id]).includes("col-span-2 row-span-2") ? 4 : spanOf(p, aspects[p.id]) ? 2 : 1), 0);
-  const fillers = filter ? 0 : Math.max(0, 12 - cellsUsed);
+  const fillers = filter ? 0 : Math.max(0, cols * rows - cellsUsed);
 
   return (
     <main className="relative min-h-dvh overflow-hidden pb-20">
@@ -153,7 +170,7 @@ export default function Muro() {
                   className={`group relative overflow-hidden rounded-2xl bg-white/5 ${spanOf(p, aspects[p.id])}`}
                   style={{ boxShadow: isSpot ? `0 0 0 3px ${c}, 0 0 40px ${c}aa` : `inset 0 0 0 1px ${c}55`, zIndex: isSpot ? 10 : 1 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={p.caption ?? `Foto de ${p.author}`} loading="lazy"
+                  <img src={p.url} alt={p.caption ?? `Foto de ${p.author}`} decoding="async"
                     onLoad={(e) => { const im = e.currentTarget; setAspects((a) => (a[p.id] ? a : { ...a, [p.id]: im.naturalWidth / im.naturalHeight })); }}
                     className={`h-full w-full object-cover ${i % 2 ? "kb-alt" : "kb"}`} style={{ animationDelay: `-${(i * 3.7) % 18}s` }} />
                   <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold backdrop-blur">
@@ -173,15 +190,29 @@ export default function Muro() {
               );
             })}
           </AnimatePresence>
-          {Array.from({ length: fillers }).map((_, i) => (
-            <Link key={`f${i}`} href="/subir"
-              className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/10 text-center">
-              <div className="spin-slow absolute inset-[-50%] opacity-40"
-                style={{ animationDuration: `${20 + i * 3}s`, background: `conic-gradient(from ${i * 60}deg, #FF3D7F, #FF9F1C, #FFD23F, #2EC4B6, #3A86FF, #8338EC, #FF3D7F)` }} />
-              <div className="absolute inset-[2px] rounded-2xl bg-[#0b0b12]/80" />
-              <span className="relative px-3 text-sm font-bold text-white/70">📸 Tu foto aquí</span>
-            </Link>
-          ))}
+          {Array.from({ length: fillers }).map((_, i) => {
+            const src = photos.length ? photos[(i * 7) % photos.length].url : null;
+            const tint = PALETTE[i % PALETTE.length];
+            const tint2 = PALETTE[(i + 3) % PALETTE.length];
+            const invite = i % 11 === 5;
+            return (
+              <Link key={`f${i}`} href="/subir" aria-label="Sube tu foto"
+                className="relative overflow-hidden rounded-2xl bg-[#0b0b12]">
+                {src && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={src} alt="" aria-hidden decoding="async"
+                    className={`absolute inset-0 h-full w-full scale-[2.2] object-cover opacity-45 ${i % 2 ? "kb" : "kb-alt"}`}
+                    style={{ objectPosition: `${(i * 37) % 100}% ${(i * 53) % 100}%`, animationDelay: `-${(i * 2.3) % 18}s` }} />
+                )}
+                <div className="absolute inset-0 mix-blend-color" style={{ background: tint }} />
+                <div className="absolute inset-0 opacity-50 mix-blend-overlay" style={{ background: tint2, clipPath: SHARDS[i % SHARDS.length] }} />
+                <div className="absolute inset-0 bg-[#0b0b12]/50" />
+                {invite && (
+                  <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-base font-black drop-shadow-lg">📸 Tu foto aquí</span>
+                )}
+              </Link>
+            );
+          })}
         </div>
 
         {/* entrada en grande de la foto nueva */}
