@@ -77,3 +77,41 @@
 .marquee { animation: marquee 40s linear infinite; }
 .spin-slow { animation: spin-slow 40s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .kb, .kb-alt, .marquee, .spin-slow { animation: none; } }
+
+/* kalei-brand */
+.font-display {
+  font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
+  font-weight: 800;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.035em;
+}
+@keyframes kalei-shard-in {
+  from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--rot, 0deg)) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kalei-play-in {
+  0%, 45% { opacity: 0; transform: scale(0.2); }
+  80% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1); }
+}
+/* giro de caleidoscopio: 6 pasos de 60°, cada fragmento ocupa el lugar del siguiente */
+@keyframes kalei-turn {
+  0%, 12% { transform: rotate(0deg); }
+  16.66%, 28.66% { transform: rotate(60deg); }
+  33.33%, 45.33% { transform: rotate(120deg); }
+  50%, 62% { transform: rotate(180deg); }
+  66.66%, 78.66% { transform: rotate(240deg); }
+  83.33%, 95.33% { transform: rotate(300deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes kalei-letter-in {
+  from { opacity: 0; transform: translateY(0.35em) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+.kalei-shard { animation: kalei-shard-in 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+.kalei-play { animation: kalei-play-in 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.kalei-turn { animation: kalei-turn 30s cubic-bezier(0.65, 0, 0.35, 1) 1.2s infinite; }
+.kalei-letter { animation: kalei-letter-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@media (prefers-reduced-motion: reduce) {
+  .kalei-shard, .kalei-play, .kalei-turn, .kalei-letter { animation: none; }
+}
