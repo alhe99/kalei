@@ -117,7 +117,15 @@ export default function Muro() {
   }, [photos, cats, filter]);
 
   const people = useMemo(() => new Set(photos.map((p) => p.author.trim().toLowerCase())).size, [photos]);
-  const reviews = useMemo(() => photos.filter((p) => p.review).slice(0, 30), [photos]);
+  const reviews = useMemo(() => {
+    const seen = new Set<string>();
+    return photos.filter((p) => {
+      const k = `${p.author.trim().toLowerCase()}|${p.review?.trim().toLowerCase()}`;
+      if (!p.review || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).slice(0, 30);
+  }, [photos]);
   const cellPx = vp.w < 640 ? 120 : photos.length <= 12 ? 190 : photos.length <= 30 ? 165 : 140;
   const cell = `${cellPx}px`;
   const cols = Math.max(2, Math.floor((vp.w - 32 + 8) / (cellPx + 8)));
