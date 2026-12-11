@@ -8,6 +8,7 @@ import type { Recap } from "@/lib/types";
 import { Reel } from "@/components/reel";
 import { KaleiLogo } from "@/components/kalei-logo";
 import { KaleiBackdrop } from "@/components/kalei-backdrop";
+import { ShareRecap } from "@/components/share-recap";
 
 export default function RecapPage() {
   const [recap, setRecap] = useState<Recap | null>(null);
@@ -133,6 +134,8 @@ export default function RecapPage() {
             </button>
           </div>
         )}
+
+        {recap && !loading && <ShareRecap recap={recap} />}
 
         <Link href="/muro" className="font-semibold text-white/60 underline">← Volver al muro</Link>
       </aside>
