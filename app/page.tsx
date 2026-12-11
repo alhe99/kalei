@@ -7,12 +7,10 @@ export default function Home() {
     <main className="relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-12 text-center">
       {/* caleidoscopio gigante de fondo, girando lento */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center">
-        <KaleiLogo animated={false} className="spin-slow h-[150vmax] w-[150vmax] opacity-[0.06] blur-[2px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#0b0b12_70%)]" />
-      </div>
+        <KaleiLogo animated={false} className="spin-slow h-[150vmax] w-[150vmax] opacity-[0.05]" />      </div>
 
       <div className="flex w-full max-w-xl flex-col items-center gap-9">
-        <KaleiLogo className="h-32 w-32 drop-shadow-[0_0_40px_rgba(131,56,236,0.45)] sm:h-40 sm:w-40" />
+        <KaleiLogo className="h-32 w-32 sm:h-40 sm:w-40" />
         <div>
           <KaleiWordmark as="h1" withLogo={false} className="text-6xl sm:text-8xl" />
           <p className="mx-auto mt-5 max-w-md text-balance text-lg text-white/75 sm:text-xl">
@@ -23,10 +21,9 @@ export default function Home() {
         <div className="flex w-full flex-col gap-3">
           <Link
             href="/subir"
-            className="group relative overflow-hidden rounded-2xl bg-white px-6 py-4 text-lg font-bold text-black transition-transform hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#3A86FF] active:scale-[0.98]"
+            className="rounded-2xl bg-white px-6 py-4 text-lg font-bold text-black transition-transform hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#3A86FF] active:scale-[0.98]"
           >
             Subir mi foto
-            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-[linear-gradient(90deg,#FF3D7F,#FF9F1C,#FFD23F,#2EC4B6,#3A86FF,#8338EC)]" />
           </Link>
           <Link
             href="/muro"
