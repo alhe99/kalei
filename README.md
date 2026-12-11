@@ -1,110 +1,119 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
-
 <p align="center">
- The fastest way to build apps with Next.js and Supabase
+  <img src="app/icon.svg" width="96" alt="Kalei Recap" />
 </p>
 
+<h1 align="center">Kalei Recap</h1>
+
+<p align="center"><strong>Tu evento, contado por todos. La IA arma el recap en vivo.</strong></p>
+
 <p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
+  <a href="https://kaleicap.vercel.app">kaleicap.vercel.app</a>
 </p>
-<br/>
+
+---
+
+Kalei viene de **caleidoscopio**: muchos fragmentos, de muchas personas, forman una sola historia.
+
+Los invitados de un evento escanean un QR, suben sus fotos con su nombre y una reseña corta, y en segundos aparecen en un **muro en vivo** proyectado en pantalla grande. La IA cataloga cada foto mientras llega y, cuando el evento termina, arma un **recap**: un reel vertical 9:16 con las mejores escenas en orden de historia, citas reales de los invitados y un post listo para compartir en redes.
+
+Construido en vivo durante el **Supabase Builder Day** en San Salvador.
+
+## Cómo funciona
+
+```
+ Invitado (celular)              Supabase                          Pantalla grande
+ ──────────────────              ────────                          ───────────────
+ /subir ── foto + reseña ──►  Storage (bucket photos)
+                              Database (photos) ── Realtime ──►   /muro  (mosaico en vivo)
+                                   │
+                                   └─► Edge Function `catalog`
+                                        IA: categoría + caption + score
+                                                     │
+                                        update photos ── Realtime ──► el tile cambia de tamaño/color
+
+ /recap ── "Armar recap" ──►  Edge Function `recap`
+                              IA: elige y ordena escenas, escribe título y post
+                              Database (recaps) ─────────────────► reel 9:16 + /r/[id] para compartir
+```
 
 ## Features
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+- **Subir sin login** (`/subir`): cámara o galería, preview, nombre y reseña de hasta 280 caracteres. La foto va directo a Storage y queda en el muro al instante; la IA la cataloga en segundo plano.
+- **Muro en vivo** (`/muro`): mosaico tipo caleidoscopio en WebGL (React Three Fiber + shaders propios, bloom y chromatic aberration). El tamaño de cada tile depende del score de la IA y el color, de la categoría. Las fotos nuevas entran en grande, hay una cinta de reseñas y un QR para que se sume más gente.
+- **Multiusuario con Realtime Presence**: el muro muestra cuántas personas están conectadas y quién está subiendo una foto en ese momento.
+- **Catalogación con IA** (edge function `catalog`): visión + structured outputs para asignar categoría (Llegada, Gente, Charlas, Manos al código, Comida y café, Momentos), un caption corto en español y un score del 1 al 10.
+- **Recap con IA** (edge function `recap`): la IA actúa como director creativo, elige entre 6 y 10 escenas, las ordena como historia (llegada → ambiente → momento fuerte → cierre), les pone texto en pantalla, mete citas reales de las reseñas y escribe el título y el post.
+- **Reel vertical 9:16**: barras tipo stories, Ken Burns, texto palabra por palabra, citas y cierre con la marca. Se puede ver en pantalla completa.
+- **Compartir** (`/r/[id]`): link permanente por recap con OG image tipo collage, share nativo con imagen, WhatsApp, X, LinkedIn, Facebook y descarga de la portada.
+- **Branding**: logo animado (los fragmentos se juntan y el hexágono gira de a 60° como caleidoscopio), wordmark `KaleiWordmark` y Bricolage Grotesque como display font. Todas las animaciones respetan `prefers-reduced-motion`.
 
-## Demo
+## Stack
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
+| Capa | Tecnología |
+|---|---|
+| Frontend | Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS v3, motion |
+| Muro 3D | three.js, React Three Fiber, drei, postprocessing |
+| Backend | Supabase: Postgres + RLS, Storage, Realtime (Postgres Changes + Presence), Edge Functions (Deno) |
+| IA | OpenAI (visión + structured outputs) desde las edge functions |
+| Deploy | Vercel (frontend) + Supabase (database y functions) |
 
-## Deploy to Vercel
+## Estructura
 
-Vercel deployment will guide you through creating a Supabase account and project.
-
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
-
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
-
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
-
-## Clone and run locally
-
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
-
-2. Create a Next.js app using the Supabase Starter template npx command
-
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
-
-3. Use `cd` to change into the app's directory
-
-   ```bash
-   cd with-supabase-app
-   ```
-
-4. Rename `.env.example` to `.env.local` and update the following:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
+```
+app/
+  page.tsx                 home
+  subir/                   subir foto + reseña
+  muro/                    muro en vivo para proyectar
+  recap/                   armar y ver el recap
+  r/[id]/                  link permanente para compartir (+ opengraph-image)
+components/
+  kalei-logo.tsx           logo animado
+  kalei-wordmark.tsx       wordmark "Kalei Recap"
+  muro-gl/                 muro WebGL (escena + shaders)
+  reel.tsx                 reel vertical 9:16
+  share-recap.tsx          botones de compartir
+lib/
+  supabase/                clients de browser y server
+  use-room.ts              Realtime Presence (conectados / "X está subiendo")
+  recap-server.ts          lectura del recap en server
+supabase/
+  migrations/              tablas photos y recaps, bucket photos, RLS y Realtime
+  functions/catalog/       IA: catalogar foto
+  functions/recap/         IA: armar recap
 ```
 
-> [!NOTE]
-> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+## Correr local
 
-Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+```bash
+npm install
+cp .env.example .env.local   # pon la URL y la publishable key de tu proyecto Supabase
+npm run dev
+```
 
-5. You can now run the Next.js local development server:
+### Supabase
 
-   ```bash
-   npm run dev
-   ```
+```bash
+supabase link --project-ref <tu-project-ref>
+supabase db push                                 # aplica supabase/migrations
+supabase secrets set OPENIA_API_KEY=<tu-openai-key>
+supabase functions deploy catalog
+supabase functions deploy recap
+```
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+## Variables y secrets
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+Ninguna key vive en el repo.
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+| Dónde | Nombre | Para qué |
+|---|---|---|
+| Vercel / `.env.local` | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase |
+| Vercel / `.env.local` | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key (pública por diseño, protegida por RLS) |
+| Supabase secrets | `OPENIA_API_KEY` | key de OpenAI que usan las edge functions |
 
-## Feedback and issues
+Las edge functions usan además `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`, que Supabase inyecta automáticamente.
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+## Seguridad
 
-## More Supabase examples
-
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+- Sin login: los invitados solo pueden **insertar** fotos y **leer** el muro. RLS valida que la URL sea del bucket `photos` y que el path tenga formato `uuid.ext`, así nadie puede apuntar a imágenes externas.
+- El bucket solo acepta imágenes y tiene límite de tamaño.
+- Catalogar y armar el recap pasa por edge functions con la service role key del lado del servidor; el cliente nunca la ve.
