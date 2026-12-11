@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
@@ -8,7 +9,10 @@ import { createClient } from "@/lib/supabase/client";
 import type { Photo } from "@/lib/types";
 import { KaleiWordmark } from "@/components/kalei-wordmark";
 import { GuestStack } from "@/components/guest-stack";
-import { useRoom } from "@/lib/use-room";
+import { colorFor, useRoom } from "@/lib/use-room";
+
+// Capa WebGL (caleidoscopio vivo + entrada de fotos); solo en cliente, con fallback al CSS de siempre.
+const MuroGL = dynamic(() => import("@/components/muro-gl/muro-gl"), { ssr: false });
 
 const PENDING = "Llegando ahora";
 const COLORS: Record<string, string> = {
@@ -53,8 +57,16 @@ export default function Muro() {
   const [filter, setFilter] = useState<string | null>(null);
   const [spot, setSpot] = useState<string | null>(null);
   const [vp, setVp] = useState({ w: 1920, h: 1080 });
+  const [gl, setGl] = useState(false);
   const guests = useRoom({ role: "wall" });
   const uploading = guests.filter((g) => g.uploading);
+
+  useEffect(() => {
+    // ?gl=0 fuerza el muro sin WebGL (máquinas sin GPU decente).
+    const off = new URLSearchParams(window.location.search).get("gl") === "0";
+    setGl(!off && !!document.createElement("canvas").getContext("webgl2"));
+  }, []);
+  const glFail = useCallback(() => setGl(false), []);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -81,11 +93,20 @@ export default function Muro() {
 
   // Entrada en grande de cada foto nueva, una por una.
   const featured = queue[0];
+  const popFeatured = useCallback((id: string) => setQueue((q) => (q[0]?.id === id ? q.slice(1) : q)), []);
   useEffect(() => {
     if (!featured) return;
-    const t = setTimeout(() => setQueue((q) => q.slice(1)), 3400);
+    // Con WebGL la animación avisa cuando termina; el timeout es solo red de seguridad.
+    const t = setTimeout(() => popFeatured(featured.id), gl ? 7000 : 3400);
     return () => clearTimeout(t);
-  }, [featured]);
+  }, [featured, gl, popFeatured]);
+
+  // ?demo=1 repite la entrada en grande con fotos existentes, para probar sin subir nada.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("demo") !== "1" || !photos.length) return;
+    const t = setInterval(() => setQueue((q) => (q.length ? q : [photos[Math.floor(Math.random() * photos.length)]])), 9000);
+    return () => clearInterval(t);
+  }, [photos]);
 
   // Foco rotando sobre los mejores momentos.
   useEffect(() => {
@@ -98,6 +119,8 @@ export default function Muro() {
   }, [photos]);
 
   const live = useMemo(() => photos.find((p) => p.id === featured?.id) ?? featured, [photos, featured]);
+  const spotUrl = useMemo(() => photos.find((p) => p.id === spot)?.url ?? photos[0]?.url ?? null, [photos, spot]);
+  const arrival = useMemo(() => (live ? { id: live.id, url: live.url, color: colorFor(live.author) } : null), [live?.id, live?.url, live?.author]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cats = useMemo(() => {
     const m = new Map<string, number>();
@@ -141,8 +164,10 @@ export default function Muro() {
           style={{ background: "conic-gradient(from 0deg, #FF3D7F, #FF9F1C, #FFD23F, #2EC4B6, #3A86FF, #8338EC, #FF3D7F)" }} />
         <div className="absolute inset-0 bg-[#0b0b12]/70" />
       </div>
+      {gl && <MuroGL spotUrl={spotUrl} arrival={arrival} onArrivalDone={popFeatured} onFail={glFail} />}
 
-      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-4 bg-[#0b0b12]/70 px-6 py-4 backdrop-blur-xl">
+      <motion.header animate={{ opacity: gl && live ? 0.12 : 1 }} transition={{ duration: 0.5 }}
+        className="sticky top-0 z-30 flex flex-wrap items-center gap-4 bg-[#0b0b12]/70 px-6 py-4 backdrop-blur-xl">
         <div className="mr-auto">
           <KaleiWordmark as="h1" className="text-5xl" />
           <p className="mt-1 flex items-center gap-2 text-white/70">
@@ -168,17 +193,19 @@ export default function Muro() {
             <p className="hidden w-24 text-sm font-black leading-tight xl:block">Escanea y sube tu foto</p>
           </div>
         )}
-      </header>
+      </motion.header>
 
       <LayoutGroup>
-        <div className="grid grid-flow-dense gap-2 px-4 pt-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cell}, 1fr))`, gridAutoRows: cell }}>
+        <motion.div animate={{ opacity: gl && live ? 0.06 : 1 }} transition={{ duration: 0.6 }}
+          className="grid grid-flow-dense gap-2 px-4 pt-2" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cell}, 1fr))`, gridAutoRows: cell }}>
           <AnimatePresence initial={false}>
-            {tiles.filter((p) => p.id !== featured?.id).map((p, i) => {
+            {tiles.filter((p) => gl || p.id !== featured?.id).map((p, i) => {
               const c = COLORS[catOf(p)] ?? "#fff";
               const isSpot = spot === p.id;
+              const hidden = gl && p.id === featured?.id;
               return (
-                <motion.figure key={p.id} layoutId={p.id} layout="position"
-                  initial={{ opacity: 0, scale: 0.5, rotate: -6 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5 }}
+                <motion.figure key={p.id} layoutId={p.id} layout="position" data-photo-id={p.id}
+                  initial={{ opacity: 0, scale: 0.5, rotate: -6 }} animate={hidden ? { opacity: 0, scale: 0.6, rotate: 0 } : { opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5 }}
                   transition={{ type: "spring", stiffness: 220, damping: 26 }}
                   className={`group relative overflow-hidden rounded-2xl bg-white/5 ${spanOf(p, aspects[p.id])}`}
                   style={{ boxShadow: isSpot ? `0 0 0 3px ${c}, 0 0 40px ${c}aa` : `inset 0 0 0 1px ${c}55`, zIndex: isSpot ? 10 : 1 }}>
@@ -209,10 +236,12 @@ export default function Muro() {
             return (
               <Link key={`f${i}`} href="/subir" aria-label="Sube tu foto"
                 className="group relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.025] transition-colors hover:bg-white/[0.06]">
-                <svg viewBox="0 0 100 100" aria-hidden className="twinkle absolute inset-0 h-full w-full"
-                  style={{ animationDelay: `-${(i * 1.7) % 9}s`, animationDuration: `${7 + (i % 5)}s` }}>
-                  <polygon points={SHARDS[i % SHARDS.length]} fill={tint} />
-                </svg>
+                {!gl && (
+                  <svg viewBox="0 0 100 100" aria-hidden className="twinkle absolute inset-0 h-full w-full"
+                    style={{ animationDelay: `-${(i * 1.7) % 9}s`, animationDuration: `${7 + (i % 5)}s` }}>
+                    <polygon points={SHARDS[i % SHARDS.length]} fill={tint} />
+                  </svg>
+                )}
                 {invite && (
                   <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm font-bold text-white/55 transition-colors group-hover:text-white">
                     📸 Tu foto aquí
@@ -221,11 +250,29 @@ export default function Muro() {
               </Link>
             );
           })}
-        </div>
+        </motion.div>
 
-        {/* entrada en grande de la foto nueva */}
+        {/* entrada en grande de la foto nueva: con WebGL la foto se arma en el canvas y aquí solo va el texto */}
         <AnimatePresence>
-          {live && (
+          {live && gl && (
+            <motion.div key={`gl-${live.id}`} className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-between px-10 pb-16 pt-10 text-center"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}>
+              <motion.p className="text-5xl font-black drop-shadow-[0_4px_30px_rgba(0,0,0,0.9)]"
+                initial={{ y: -40, opacity: 0, letterSpacing: "0.3em" }} animate={{ y: 0, opacity: 1, letterSpacing: "0em" }}
+                transition={{ delay: 0.9, type: "spring", stiffness: 160, damping: 20 }}>
+                📸 <span style={{ color: colorFor(live.author) }}>{live.author}</span> acaba de subir
+              </motion.p>
+              {live.review ? (
+                <motion.p className="max-w-4xl text-3xl font-bold italic drop-shadow-[0_4px_30px_rgba(0,0,0,0.9)]"
+                  initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.6 }}>
+                  “{live.review}”
+                </motion.p>
+              ) : <span />}
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {live && !gl && (
             <motion.div key={`ov-${live.id}`} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-black/75 p-10 backdrop-blur-md"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <motion.p className="text-4xl font-black" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}>
